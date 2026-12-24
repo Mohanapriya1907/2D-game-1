@@ -1,0 +1,41 @@
+:root {
+  --cove-abyss: #07111a;
+  --cove-deep: #0d1f2d;
+  --cove-gold: #e6c77c;
+  --cove-mist: #a9c7d6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--cove-abyss);
+  color: var(--cove-mist);
+  font-family: "Georgia", "Times New Roman", serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, var(--cove-deep) 0%, var(--cove-abyss) 100%);
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
