@@ -45,6 +45,7 @@ export class Renderer {
     this.drawBolometerConnections(ctx, width, height, state, t);
     this.drawAncientMachinery(ctx, width, height, state, t);
     this.drawSensorNodes(ctx, width, height, state, t);
+    this.drawHeatSources(ctx, width, height, state, t);
     this.drawObstacles(ctx, width, height);
     this.drawPlayer(ctx, width, height, state);
     this.drawCoveChambersAndRocks(ctx, width, height);
@@ -649,6 +650,53 @@ export class Renderer {
     ctx.fillRect(0, h * 0.82, w, h * 0.18);
   }
 
+  drawHeatSources(ctx, w, h, state, t) {
+    for (const source of state.bolometer.heatSources) {
+      if (!source.detected && source.scanProgress <= 0.04) {
+        continue; // Remain hidden until scanned/detected
+      }
+
+      const sx = source.x * w;
+      const sy = source.y * h;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+
+      if (source.detected) {
+        const pulse = 0.8 + 0.2 * Math.sin(t * 3.2);
+        const r = 18 * source.intensity * pulse;
+
+        const heatGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.8);
+        heatGrad.addColorStop(0, "rgba(255, 224, 130, 0.95)");
+        heatGrad.addColorStop(0.4, "rgba(255, 118, 64, 0.65)");
+        heatGrad.addColorStop(1, "rgba(255, 80, 40, 0)");
+
+        ctx.fillStyle = heatGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rising thermal ripple ring
+        const rippleR = 10 + ((t * 14) % 16);
+        const rippleAlpha = Math.max(0, 0.55 - (rippleR - 10) / 28);
+        ctx.strokeStyle = `rgba(255, 168, 88, ${rippleAlpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, rippleR, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Scanning feedback arc
+        ctx.strokeStyle = "rgba(255, 180, 90, 0.85)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * source.scanProgress);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
   drawTargetingReticle(ctx, w, h, state) {
     if (state.meta.phase !== "playing") return;
 
@@ -730,8 +778,10 @@ export class Renderer {
     ctx.fillStyle = "rgba(169, 199, 214, 0.55)";
     ctx.font = "12px monospace";
     ctx.textAlign = "left";
+    const detectedCount = state.bolometer.heatSources.filter((s) => s.detected).length;
+    const totalCount = state.bolometer.heatSources.length;
     ctx.fillText(
-      `G0931 | ${state.meta.phase.toUpperCase()} | ${Math.round(state.time.fps)} FPS`,
+      `G0931 | ${state.meta.phase.toUpperCase()} | ${Math.round(state.time.fps)} FPS | HEAT: ${detectedCount}/${totalCount}`,
       16,
       24
     );

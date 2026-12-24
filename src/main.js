@@ -113,6 +113,7 @@ function update(dt) {
   if (state.meta.phase === "playing") {
     updatePlayer(dt);
     updateBolometer(dt);
+    updateHeatDetection(dt);
   }
 
   for (const mote of state.cove.motes) {
@@ -220,6 +221,50 @@ function updateBolometer(dt) {
 
   b.resonance = totalCharge / b.nodes.length;
   b.calibrated = b.nodes.every((n) => n.active);
+}
+
+function wrapAngle(angle) {
+  let a = angle;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function updateHeatDetection(dt) {
+  const { nodes, heatSources } = state.bolometer;
+  const detectionRange = 0.28;
+  const coneHalfAngle = 0.18;
+
+  for (const source of heatSources) {
+    source.isScanning = false;
+    if (source.detected) continue;
+
+    for (const node of nodes) {
+      if (!node.active || node.charge < 0.4) continue;
+
+      const dx = source.x - node.x;
+      const dy = source.y - node.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist <= detectionRange) {
+        const angleToSource = Math.atan2(dy, dx);
+        const diff = Math.abs(wrapAngle(node.aimAngle - angleToSource));
+        if (diff <= coneHalfAngle) {
+          source.isScanning = true;
+          break;
+        }
+      }
+    }
+
+    if (source.isScanning) {
+      source.scanProgress = Math.min(1, source.scanProgress + 0.7 * dt);
+      if (source.scanProgress >= 1) {
+        source.detected = true;
+      }
+    } else {
+      source.scanProgress = Math.max(0, source.scanProgress - 0.25 * dt);
+    }
+  }
 }
 
 // Main requestAnimationFrame loop
