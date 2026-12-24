@@ -38,6 +38,11 @@ function startLevel(levelNumber) {
   state.effects = fresh.effects;
 
   if (levelNumber === 2) {
+    state.cove.eddies = [
+      { id: "eddy-w", x: 0.41, y: 0.74, minR: 0.014, maxR: 0.052, cycleSpeed: 1.25, phase: 0, currentR: 0.014, warning: false },
+      { id: "eddy-e", x: 0.59, y: 0.74, minR: 0.014, maxR: 0.052, cycleSpeed: 1.25, phase: Math.PI, currentR: 0.014, warning: false },
+      { id: "eddy-n", x: 0.5, y: 0.67, minR: 0.012, maxR: 0.046, cycleSpeed: 1.35, phase: Math.PI * 0.5, currentR: 0.012, warning: false },
+    ];
     state.bolometer.nodes.push({
       id: "north",
       label: "North Sanctuary Node",
@@ -512,8 +517,11 @@ function updateEffects(dt) {
 function updateEddies() {
   const t = state.time.elapsed;
   for (const eddy of state.cove.eddies) {
-    const wave = 0.5 + 0.5 * Math.sin(t * eddy.cycleSpeed + eddy.phase);
+    const angle = t * eddy.cycleSpeed + eddy.phase;
+    const wave = 0.5 + 0.5 * Math.sin(angle);
+    const rising = Math.cos(angle) > 0;
     eddy.currentR = eddy.minR + (eddy.maxR - eddy.minR) * wave;
+    eddy.warning = rising && wave > 0.28 && wave < 0.55;
   }
 }
 

@@ -273,8 +273,10 @@ export class Renderer {
       ctx.translate(ex, ey);
 
       // Outer max-surge warning ring (readable route boundary)
-      ctx.strokeStyle = "rgba(169, 199, 214, 0.22)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = eddy.warning
+        ? `rgba(255, 180, 76, ${0.55 + 0.35 * Math.sin(t * 10)})`
+        : "rgba(169, 199, 214, 0.22)";
+      ctx.lineWidth = eddy.warning ? 2 : 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.ellipse(0, 0, eddy.maxR * scale, eddy.maxR * scale * 0.55, 0, 0, Math.PI * 2);
@@ -1001,7 +1003,9 @@ export class Renderer {
 
     let message = "";
     if (state.meta.level.completed) {
-      message = `Level ${state.meta.level.number} Complete — All ${totalSections} Sheltered Cove Chambers Mapped!`;
+      message = `Level ${state.meta.level.number} Complete — All ${totalSections} Chambers Mapped!`;
+    } else if (state.meta.level.number === 2) {
+      message = `Time dashes (Shift) between surging Eddies • Mapped ${mappedCount}/${totalSections}`;
     } else if (!anyActive) {
       message = "Move with WASD/Arrows • Press [E] near a sensor node to activate";
     } else if (mappedCount === 0) {
