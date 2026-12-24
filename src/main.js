@@ -113,6 +113,7 @@ function update(dt) {
   if (state.meta.phase === "playing") {
     updatePlayer(dt);
     updateBolometer(dt);
+    updateBatteries(dt);
     updateHeatDetection(dt);
     updateMappingBanner(dt);
   }
@@ -179,10 +180,14 @@ function updatePlayer(dt) {
 }
 
 function interactWithNearbyNode() {
-  const { nearbyNodeId, nodes } = state.bolometer;
+  const { nearbyNodeId, nodes, batteries } = state.bolometer;
   if (!nearbyNodeId) return;
   const node = nodes.find((n) => n.id === nearbyNodeId);
   if (node) {
+    const bat = batteries[node.id];
+    if (!node.active && bat && bat.depleted) {
+      return; // Cannot activate while depleted
+    }
     node.active = !node.active;
   }
 }
@@ -222,6 +227,30 @@ function updateBolometer(dt) {
 
   b.resonance = totalCharge / b.nodes.length;
   b.calibrated = b.nodes.every((n) => n.active);
+}
+
+function updateBatteries(dt) {
+  const { nodes, batteries, centralUnit } = state.bolometer;
+  const nearCentral = Math.hypot(state.player.x - centralUnit.x, state.player.y - centralUnit.y) < 0.1;
+
+  for (const node of nodes) {
+    const bat = batteries[node.id];
+    if (!bat) continue;
+
+    if (node.active) {
+      bat.charge = Math.max(0, bat.charge - bat.drainRate * dt);
+      if (bat.charge <= 0) {
+        bat.depleted = true;
+        node.active = false;
+      }
+    } else {
+      const rate = nearCentral ? bat.rechargeRate * 1.5 : bat.rechargeRate;
+      bat.charge = Math.min(1, bat.charge + rate * dt);
+      if (bat.depleted && bat.charge >= 0.2) {
+        bat.depleted = false;
+      }
+    }
+  }
 }
 
 function wrapAngle(angle) {

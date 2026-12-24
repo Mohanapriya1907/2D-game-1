@@ -55,6 +55,7 @@ export class Renderer {
     this.drawTargetingReticle(ctx, width, height, state);
     this.drawVignette(ctx, width, height);
     this.drawChamberMap(ctx, width, height, state);
+    this.drawDualBatteryHUD(ctx, width, height, state, t);
     this.drawDiscoveryBanner(ctx, width, height, state);
     this.drawOverlay(ctx, width, height, state);
   }
@@ -809,6 +810,77 @@ export class Renderer {
       mx + mapW,
       my + mapH + 18
     );
+
+    ctx.restore();
+  }
+
+  drawDualBatteryHUD(ctx, w, h, state, t) {
+    if (state.meta.phase === "title") return;
+
+    const { batteries, nodes } = state.bolometer;
+    const list = [batteries.west, batteries.east];
+    const panelW = 196;
+    const panelH = 74;
+    const x0 = 16;
+    const y0 = h - panelH - 16;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(5, 11, 18, 0.78)";
+    ctx.strokeStyle = "rgba(230, 199, 124, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, panelW, panelH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    list.forEach((bat, idx) => {
+      const node = nodes.find((n) => n.id === bat.id);
+      const isActive = node ? node.active : false;
+      const isWarning = bat.charge <= bat.warningThreshold && bat.charge > 0;
+      const rowY = y0 + 14 + idx * 30;
+      const barX = x0 + 76;
+      const barW = 104;
+      const barH = 12;
+
+      // Label
+      ctx.fillStyle = bat.depleted ? "#e06c75" : PALETTE.mistText;
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(bat.label, x0 + 10, rowY + 10);
+
+      // Gauge background
+      ctx.fillStyle = "rgba(16, 32, 46, 0.9)";
+      ctx.beginPath();
+      ctx.roundRect(barX, rowY, barW, barH, 4);
+      ctx.fill();
+
+      // Gauge fill
+      let fillColor = PALETTE.floraCyan;
+      if (bat.depleted) {
+        fillColor = "#7a2e36";
+      } else if (isWarning) {
+        const pulse = 0.65 + 0.35 * Math.sin(t * 7);
+        fillColor = `rgba(255, 168, 76, ${pulse})`;
+      }
+
+      if (bat.charge > 0) {
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.roundRect(barX, rowY, Math.max(4, barW * bat.charge), barH, 4);
+        ctx.fill();
+      }
+
+      // Status / percentage text
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 10px monospace";
+      ctx.textAlign = "center";
+      const statusText = bat.depleted
+        ? "DEPLETED"
+        : isWarning
+          ? `LOW ${Math.round(bat.charge * 100)}%`
+          : `${Math.round(bat.charge * 100)}% ${isActive ? "▼" : "▲"}`;
+      ctx.fillText(statusText, barX + barW * 0.5, rowY + 9.5);
+    });
 
     ctx.restore();
   }

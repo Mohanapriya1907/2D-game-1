@@ -65,6 +65,10 @@ export function createGameState() {
         { id: "west", label: "West Eddy Node", x: 0.32, y: 0.75, active: false, charge: 0, radius: 0.055, aimAngle: -0.2 },
         { id: "east", label: "East Eddy Node", x: 0.68, y: 0.76, active: false, charge: 0, radius: 0.055, aimAngle: Math.PI + 0.2 },
       ],
+      batteries: {
+        west: { id: "west", label: "West Cell", charge: 1, drainRate: 0.08, rechargeRate: 0.14, warningThreshold: 0.25, depleted: false },
+        east: { id: "east", label: "East Cell", charge: 1, drainRate: 0.08, rechargeRate: 0.14, warningThreshold: 0.25, depleted: false },
+      },
       heatSources: [
         { id: "thermal-nw", sectionId: "nw", x: 0.22, y: 0.62, intensity: 0.9, scanProgress: 0, isScanning: false, detected: false },
         { id: "thermal-n", sectionId: "n", x: 0.48, y: 0.59, intensity: 0.85, scanProgress: 0, isScanning: false, detected: false },
