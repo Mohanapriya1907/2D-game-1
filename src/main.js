@@ -21,8 +21,11 @@ function startOrToggle() {
   if (state.meta.phase === "title") {
     state.meta.phase = "playing";
   } else if (state.meta.phase === "level_complete") {
-    const nextLevel = state.meta.level.number === 1 ? 2 : 1;
-    startLevel(nextLevel);
+    startLevel(2);
+  } else if (state.meta.phase === "defeat") {
+    startLevel(state.meta.level.number);
+  } else if (state.meta.phase === "victory") {
+    startLevel(1);
   }
 }
 
@@ -122,7 +125,13 @@ window.addEventListener("keydown", (event) => {
   if (setKeyState(event.code, true)) {
     event.preventDefault();
   }
-  if (event.code === "Space" && (state.meta.phase === "title" || state.meta.phase === "level_complete")) {
+  if (
+    event.code === "Space" &&
+    (state.meta.phase === "title" ||
+      state.meta.phase === "level_complete" ||
+      state.meta.phase === "defeat" ||
+      state.meta.phase === "victory")
+  ) {
     event.preventDefault();
     startOrToggle();
   } else if ((event.code === "ShiftLeft" || event.code === "ShiftRight") && state.meta.phase === "playing") {
@@ -139,7 +148,13 @@ window.addEventListener("keydown", (event) => {
     }
   } else if (event.code === "KeyM") {
     state.meta.muted = sound.toggleMute();
-  } else if (event.code === "Backspace" && (state.meta.phase === "playing" || state.meta.phase === "paused")) {
+  } else if (
+    event.code === "Backspace" &&
+    (state.meta.phase === "playing" ||
+      state.meta.phase === "paused" ||
+      state.meta.phase === "defeat" ||
+      state.meta.phase === "victory")
+  ) {
     event.preventDefault();
     startLevel(state.meta.level.number);
   }
@@ -406,6 +421,11 @@ function updateBatteries(dt) {
       }
     }
   }
+
+  // Defeat condition: all battery cells simultaneously depleted
+  if (Object.values(batteries).every((b) => b.depleted)) {
+    state.meta.phase = "defeat";
+  }
 }
 
 function wrapAngle(angle) {
@@ -467,7 +487,7 @@ function revealChamberSection(sectionId) {
     spawnWave(state.bolometer.centralUnit.x, state.bolometer.centralUnit.y, 0.18, "rgba(230, 199, 124, 0.75)");
     if (mapping.mappedCount >= mapping.totalSections) {
       state.meta.level.completed = true;
-      state.meta.phase = "level_complete";
+      state.meta.phase = state.meta.level.number >= 2 ? "victory" : "level_complete";
       sound.playLevelComplete();
     }
   }

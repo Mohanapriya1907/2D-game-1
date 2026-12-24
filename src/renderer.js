@@ -1111,7 +1111,8 @@ export class Renderer {
       ctx.font = "400 14px system-ui, sans-serif";
       ctx.fillText("Press P or Esc to resume  •  Backspace to restart", w * 0.5, h * 0.53);
       ctx.restore();
-    } else if (state.meta.phase === "level_complete") {
+    } else if (state.meta.phase === "level_complete" || state.meta.phase === "victory") {
+      const isVictory = state.meta.phase === "victory";
       ctx.save();
       ctx.fillStyle = "rgba(5, 11, 18, 0.72)";
       ctx.fillRect(0, 0, w, h);
@@ -1122,7 +1123,7 @@ export class Renderer {
       const cy = h * 0.5 - cardH * 0.5;
 
       ctx.fillStyle = "rgba(9, 21, 33, 0.94)";
-      ctx.strokeStyle = PALETTE.brassBright;
+      ctx.strokeStyle = isVictory ? PALETTE.floraCyan : PALETTE.brassBright;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(cx, cy, cardW, cardH, 12);
@@ -1130,9 +1131,9 @@ export class Renderer {
       ctx.stroke();
 
       ctx.textAlign = "center";
-      ctx.fillStyle = PALETTE.goldText;
+      ctx.fillStyle = isVictory ? PALETTE.floraCyan : PALETTE.goldText;
       ctx.font = "600 24px Georgia, serif";
-      ctx.fillText(`LEVEL ${state.meta.level.number} COMPLETE`, w * 0.5, cy + 44);
+      ctx.fillText(isVictory ? "VICTORY" : `LEVEL ${state.meta.level.number} COMPLETE`, w * 0.5, cy + 44);
 
       ctx.fillStyle = PALETTE.floraCyan;
       ctx.font = "500 14px Georgia, serif";
@@ -1145,15 +1146,54 @@ export class Renderer {
       ctx.fillStyle = PALETTE.mistText;
       ctx.font = "400 13px system-ui, sans-serif";
       ctx.fillText(`Time: ${state.meta.level.elapsed.toFixed(1)}s`, w * 0.5, cy + 106);
-      ctx.fillText("All Hidden Heat Signatures Detected", w * 0.5, cy + 130);
+      ctx.fillText(
+        isVictory ? "Halcyon Bolometer Fully Calibrated" : "All Hidden Heat Signatures Detected",
+        w * 0.5,
+        cy + 130
+      );
 
       ctx.fillStyle = "rgba(230, 199, 124, 0.85)";
       ctx.font = "600 13px system-ui, sans-serif";
-      const nextPrompt =
-        state.meta.level.number === 1
-          ? "Click or press Space for Level 2: Moon-Tide Eddies"
-          : "Click or press Space to replay from Level 1";
+      const nextPrompt = isVictory
+        ? "Click or press Space to replay from Level 1"
+        : "Click or press Space for Level 2: Moon-Tide Eddies";
       ctx.fillText(nextPrompt, w * 0.5, cy + 174);
+      ctx.restore();
+    } else if (state.meta.phase === "defeat") {
+      ctx.save();
+      ctx.fillStyle = "rgba(5, 11, 18, 0.78)";
+      ctx.fillRect(0, 0, w, h);
+
+      const cardW = 340;
+      const cardH = 190;
+      const cx = w * 0.5 - cardW * 0.5;
+      const cy = h * 0.5 - cardH * 0.5;
+
+      ctx.fillStyle = "rgba(22, 10, 14, 0.94)";
+      ctx.strokeStyle = "#e06c75";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#e06c75";
+      ctx.font = "600 24px Georgia, serif";
+      ctx.fillText("RESONANCE LOST", w * 0.5, cy + 48);
+
+      ctx.fillStyle = PALETTE.mistText;
+      ctx.font = "400 13px system-ui, sans-serif";
+      ctx.fillText("All bolometer battery cells depleted.", w * 0.5, cy + 86);
+      ctx.fillText(
+        `Mapped: ${state.mapping.mappedCount} / ${state.mapping.totalSections} Chambers`,
+        w * 0.5,
+        cy + 112
+      );
+
+      ctx.fillStyle = PALETTE.goldText;
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.fillText("Click, Space, or Backspace to Retry Level", w * 0.5, cy + 154);
       ctx.restore();
     }
 
