@@ -991,6 +991,32 @@ export class Renderer {
       ctx.fillText(statusText, barX + barW * 0.5, rowY + 9.5);
     });
 
+    // Dash cooldown indicator above battery panel
+    const dashReady = state.player.dashCooldown <= 0;
+    const dashProgress = dashReady ? 1 : 1 - state.player.dashCooldown / 0.65;
+    const dashY = y0 - 24;
+    ctx.fillStyle = "rgba(5, 11, 18, 0.78)";
+    ctx.strokeStyle = dashReady ? "rgba(82, 242, 220, 0.55)" : "rgba(169, 199, 214, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x0, dashY, panelW, 18, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = dashReady ? "rgba(82, 242, 220, 0.25)" : "rgba(230, 199, 124, 0.25)";
+    ctx.beginPath();
+    ctx.roundRect(x0 + 2, dashY + 2, Math.max(4, (panelW - 4) * dashProgress), 14, 4);
+    ctx.fill();
+
+    ctx.fillStyle = dashReady ? PALETTE.floraCyan : PALETTE.mistText;
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      dashReady ? "DASH [SHIFT]: READY" : `DASH: ${state.player.dashCooldown.toFixed(1)}s`,
+      x0 + panelW * 0.5,
+      dashY + 12.5
+    );
+
     ctx.restore();
   }
 
@@ -1083,7 +1109,7 @@ export class Renderer {
       ctx.fillText("PAUSED", w * 0.5, h * 0.48);
       ctx.fillStyle = PALETTE.mistText;
       ctx.font = "400 14px system-ui, sans-serif";
-      ctx.fillText("Press P or Esc to resume", w * 0.5, h * 0.53);
+      ctx.fillText("Press P or Esc to resume  •  Backspace to restart", w * 0.5, h * 0.53);
       ctx.restore();
     } else if (state.meta.phase === "level_complete") {
       ctx.save();
@@ -1132,16 +1158,19 @@ export class Renderer {
     }
 
     ctx.save();
-    ctx.fillStyle = "rgba(169, 199, 214, 0.55)";
-    ctx.font = "12px monospace";
+    ctx.fillStyle = "rgba(169, 199, 214, 0.78)";
+    ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "left";
     const detectedCount = state.bolometer.heatSources.filter((s) => s.detected).length;
     const totalCount = state.bolometer.heatSources.length;
     ctx.fillText(
-      `G0931 | ${state.meta.phase.toUpperCase()} | ${Math.round(state.time.fps)} FPS | HEAT: ${detectedCount}/${totalCount}`,
+      `LEVEL ${state.meta.level.number}: ${state.meta.level.name.toUpperCase()}  |  HEAT: ${detectedCount}/${totalCount}`,
       16,
       24
     );
+    ctx.fillStyle = "rgba(169, 199, 214, 0.5)";
+    ctx.font = "11px monospace";
+    ctx.fillText(`[P] Pause  •  [Backspace] Restart  •  ${Math.round(state.time.fps)} FPS`, 16, 42);
     ctx.restore();
   }
 }

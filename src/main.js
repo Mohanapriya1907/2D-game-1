@@ -134,6 +134,9 @@ window.addEventListener("keydown", (event) => {
     } else if (state.meta.phase === "paused") {
       state.meta.phase = "playing";
     }
+  } else if (event.code === "Backspace" && (state.meta.phase === "playing" || state.meta.phase === "paused")) {
+    event.preventDefault();
+    startLevel(state.meta.level.number);
   }
 });
 
