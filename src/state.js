@@ -66,6 +66,10 @@ export function createGameState() {
       motes: createMotes(44),
       stars: createStars(48),
       flora: createFlora(),
+      eddies: [
+        { id: "eddy-w", x: 0.41, y: 0.74, minR: 0.014, maxR: 0.052, cycleSpeed: 1.1, phase: 0, currentR: 0.014 },
+        { id: "eddy-e", x: 0.59, y: 0.74, minR: 0.014, maxR: 0.052, cycleSpeed: 1.1, phase: Math.PI, currentR: 0.014 },
+      ],
     },
     bolometer: {
       resonance: 0,

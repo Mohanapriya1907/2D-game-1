@@ -1,6 +1,6 @@
 import { createGameState } from "./state.js";
 import { Renderer } from "./renderer.js";
-import { resolveEnvironmentCollision } from "./environment.js";
+import { resolveEnvironmentCollision, resolveEddyHazards } from "./environment.js";
 
 const canvas = document.getElementById("gameCanvas");
 const state = createGameState();
@@ -18,14 +18,20 @@ function startOrToggle() {
   if (state.meta.phase === "title") {
     state.meta.phase = "playing";
   } else if (state.meta.phase === "level_complete") {
-    resetLevel1();
+    const nextLevel = state.meta.level.number === 1 ? 2 : 1;
+    startLevel(nextLevel);
   }
 }
 
-function resetLevel1() {
+function startLevel(levelNumber) {
   const fresh = createGameState();
   state.meta.phase = "playing";
-  state.meta.level = fresh.meta.level;
+  state.meta.level = {
+    number: levelNumber,
+    name: levelNumber === 2 ? "Moon-Tide Eddies" : "Sheltered Cove",
+    completed: false,
+    elapsed: 0,
+  };
   state.player = fresh.player;
   state.bolometer = fresh.bolometer;
   state.mapping = fresh.mapping;
@@ -132,6 +138,10 @@ function update(dt) {
   if (state.meta.phase === "playing") {
     state.meta.level.elapsed += dt;
     updatePlayer(dt);
+    if (state.meta.level.number >= 2) {
+      updateEddies(dt);
+      resolveEddyHazards(state.player, state.cove.eddies, state.bolometer.batteries, dt);
+    }
     updateBolometer(dt);
     updateBatteries(dt);
     updateHeatDetection(dt);
@@ -457,6 +467,14 @@ function updateEffects(dt) {
     s.vy *= 0.94;
     s.life -= dt;
     if (s.life <= 0) fx.sparks.splice(i, 1);
+  }
+}
+
+function updateEddies() {
+  const t = state.time.elapsed;
+  for (const eddy of state.cove.eddies) {
+    const wave = 0.5 + 0.5 * Math.sin(t * eddy.cycleSpeed + eddy.phase);
+    eddy.currentR = eddy.minR + (eddy.maxR - eddy.minR) * wave;
   }
 }
 

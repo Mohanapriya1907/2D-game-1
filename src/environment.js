@@ -82,3 +82,28 @@ export function isInTidepool(x, y) {
 
   return false;
 }
+
+/**
+ * Applies fair knockback and minor battery drain if the player touches a surging moon-tide eddy.
+ */
+export function resolveEddyHazards(player, eddies, batteries, dt) {
+  const playerRadius = 0.016;
+  for (const eddy of eddies) {
+    if (eddy.currentR < 0.03) continue; // Safe when receded
+
+    const dx = player.x - eddy.x;
+    const dy = player.y - eddy.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = eddy.currentR + playerRadius;
+
+    if (dist < minDist && dist > 0.0001) {
+      const push = (minDist - dist) / dist;
+      player.x += dx * push;
+      player.y += dy * push;
+
+      // Minor energy drain on contact
+      batteries.west.charge = Math.max(0, batteries.west.charge - 0.12 * dt);
+      batteries.east.charge = Math.max(0, batteries.east.charge - 0.12 * dt);
+    }
+  }
+}

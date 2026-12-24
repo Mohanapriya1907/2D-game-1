@@ -48,6 +48,7 @@ export class Renderer {
     this.drawDistantHeadlands(ctx, width, height);
     this.drawWater(ctx, width, height, t);
     this.drawTidepoolsAndPlatforms(ctx, width, height, t);
+    this.drawMoonTideEddies(ctx, width, height, state, t);
     this.drawBolometerConnections(ctx, width, height, state, t);
     this.drawAncientMachinery(ctx, width, height, state, t);
     this.drawSensorNodes(ctx, width, height, state, t);
@@ -256,6 +257,52 @@ export class Renderer {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  drawMoonTideEddies(ctx, w, h, state, t) {
+    if (state.meta.level.number < 2) return;
+
+    const scale = Math.min(w, h);
+    for (const eddy of state.cove.eddies) {
+      const ex = eddy.x * w;
+      const ey = eddy.y * h;
+      const r = eddy.currentR * scale;
+      const isSurging = eddy.currentR >= 0.03;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+
+      // Outer max-surge warning ring (readable route boundary)
+      ctx.strokeStyle = "rgba(169, 199, 214, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, eddy.maxR * scale, eddy.maxR * scale * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Swirling vortex fill
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, r);
+      grad.addColorStop(0, isSurging ? "rgba(169, 224, 245, 0.45)" : "rgba(82, 242, 220, 0.15)");
+      grad.addColorStop(1, "rgba(13, 37, 51, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating spiral arms
+      ctx.rotate(t * (isSurging ? 2.8 : 1.0));
+      ctx.strokeStyle = isSurging ? "rgba(210, 232, 245, 0.65)" : "rgba(110, 245, 228, 0.3)";
+      ctx.lineWidth = isSurging ? 2 : 1.2;
+      for (let i = 0; i < 3; i++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 0.65);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
   }
 
   drawBolometerConnections(ctx, w, h, state, t) {
@@ -1068,7 +1115,11 @@ export class Renderer {
 
       ctx.fillStyle = "rgba(230, 199, 124, 0.85)";
       ctx.font = "600 13px system-ui, sans-serif";
-      ctx.fillText("Click or press Space to replay Level 1", w * 0.5, cy + 174);
+      const nextPrompt =
+        state.meta.level.number === 1
+          ? "Click or press Space for Level 2: Moon-Tide Eddies"
+          : "Click or press Space to replay from Level 1";
+      ctx.fillText(nextPrompt, w * 0.5, cy + 174);
       ctx.restore();
     }
 
