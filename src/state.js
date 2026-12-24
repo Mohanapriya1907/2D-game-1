@@ -24,6 +24,24 @@ export function createGameState() {
       pointerX: 0.5, // normalized 0..1
       pointerY: 0.5,
       pointerActive: false,
+      keys: {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+      },
+    },
+    player: {
+      x: 0.5,
+      y: 0.78,
+      vx: 0,
+      vy: 0,
+      maxSpeed: 0.24,
+      accel: 1.6,
+      friction: 7.5,
+      facing: 1, // 1 = right, -1 = left
+      isMoving: false,
+      animTime: 0,
     },
     cove: {
       tidePhase: 0,
