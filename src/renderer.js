@@ -860,12 +860,13 @@ export class Renderer {
     ctx.arc(projectX(state.player.x), projectY(state.player.y), 3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Objective counter below map
+    // Objective counter & mapping percentage below map
+    const pct = Math.round((state.mapping.mappedCount / state.mapping.totalSections) * 100);
     ctx.fillStyle = PALETTE.goldText;
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "right";
     ctx.fillText(
-      `Chambers Mapped: ${state.mapping.mappedCount} / ${state.mapping.totalSections}`,
+      `Mapped: ${state.mapping.mappedCount}/${state.mapping.totalSections} (${pct}%)`,
       mx + mapW,
       my + mapH + 18
     );
@@ -1032,6 +1033,42 @@ export class Renderer {
       ctx.fillStyle = PALETTE.mistText;
       ctx.font = "400 14px system-ui, sans-serif";
       ctx.fillText("Press P or Esc to resume", w * 0.5, h * 0.53);
+      ctx.restore();
+    } else if (state.meta.phase === "level_complete") {
+      ctx.save();
+      ctx.fillStyle = "rgba(5, 11, 18, 0.72)";
+      ctx.fillRect(0, 0, w, h);
+
+      const cardW = 360;
+      const cardH = 210;
+      const cx = w * 0.5 - cardW * 0.5;
+      const cy = h * 0.5 - cardH * 0.5;
+
+      ctx.fillStyle = "rgba(9, 21, 33, 0.94)";
+      ctx.strokeStyle = PALETTE.brassBright;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cardW, cardH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.goldText;
+      ctx.font = "600 24px Georgia, serif";
+      ctx.fillText("LEVEL 1 COMPLETE", w * 0.5, cy + 44);
+
+      ctx.fillStyle = PALETTE.floraCyan;
+      ctx.font = "500 14px Georgia, serif";
+      ctx.fillText("Sheltered Cove Mapped • 100% (4 / 4)", w * 0.5, cy + 74);
+
+      ctx.fillStyle = PALETTE.mistText;
+      ctx.font = "400 13px system-ui, sans-serif";
+      ctx.fillText(`Time: ${state.meta.level.elapsed.toFixed(1)}s`, w * 0.5, cy + 106);
+      ctx.fillText("All Hidden Heat Signatures Detected", w * 0.5, cy + 130);
+
+      ctx.fillStyle = "rgba(230, 199, 124, 0.85)";
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.fillText("Click or press Space to replay Level 1", w * 0.5, cy + 174);
       ctx.restore();
     }
 

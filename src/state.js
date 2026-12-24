@@ -12,6 +12,7 @@ export function createGameState() {
         number: 1,
         name: "Sheltered Cove",
         completed: false,
+        elapsed: 0,
       },
     },
     time: {

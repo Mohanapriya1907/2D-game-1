@@ -17,7 +17,19 @@ handleResize();
 function startOrToggle() {
   if (state.meta.phase === "title") {
     state.meta.phase = "playing";
+  } else if (state.meta.phase === "level_complete") {
+    resetLevel1();
   }
+}
+
+function resetLevel1() {
+  const fresh = createGameState();
+  state.meta.phase = "playing";
+  state.meta.level = fresh.meta.level;
+  state.player = fresh.player;
+  state.bolometer = fresh.bolometer;
+  state.mapping = fresh.mapping;
+  state.effects = fresh.effects;
 }
 
 function setKeyState(code, isDown) {
@@ -57,7 +69,7 @@ window.addEventListener("keydown", (event) => {
   if (setKeyState(event.code, true)) {
     event.preventDefault();
   }
-  if (event.code === "Space" && state.meta.phase === "title") {
+  if (event.code === "Space" && (state.meta.phase === "title" || state.meta.phase === "level_complete")) {
     event.preventDefault();
     startOrToggle();
   } else if ((event.code === "ShiftLeft" || event.code === "ShiftRight") && state.meta.phase === "playing") {
@@ -118,6 +130,7 @@ function update(dt) {
   state.bolometer.ringAngleB -= dt * 0.34;
 
   if (state.meta.phase === "playing") {
+    state.meta.level.elapsed += dt;
     updatePlayer(dt);
     updateBolometer(dt);
     updateBatteries(dt);
@@ -388,6 +401,7 @@ function revealChamberSection(sectionId) {
     spawnWave(state.bolometer.centralUnit.x, state.bolometer.centralUnit.y, 0.18, "rgba(230, 199, 124, 0.75)");
     if (mapping.mappedCount >= mapping.totalSections) {
       state.meta.level.completed = true;
+      state.meta.phase = "level_complete";
     }
   }
 }
