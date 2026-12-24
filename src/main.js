@@ -19,7 +19,33 @@ function startOrToggle() {
   }
 }
 
+function setKeyState(code, isDown) {
+  switch (code) {
+    case "KeyW":
+    case "ArrowUp":
+      state.input.keys.up = isDown;
+      return true;
+    case "KeyS":
+    case "ArrowDown":
+      state.input.keys.down = isDown;
+      return true;
+    case "KeyA":
+    case "ArrowLeft":
+      state.input.keys.left = isDown;
+      return true;
+    case "KeyD":
+    case "ArrowRight":
+      state.input.keys.right = isDown;
+      return true;
+    default:
+      return false;
+  }
+}
+
 window.addEventListener("keydown", (event) => {
+  if (setKeyState(event.code, true)) {
+    event.preventDefault();
+  }
   if (event.code === "Space" && state.meta.phase === "title") {
     event.preventDefault();
     startOrToggle();
@@ -30,6 +56,10 @@ window.addEventListener("keydown", (event) => {
       state.meta.phase = "playing";
     }
   }
+});
+
+window.addEventListener("keyup", (event) => {
+  setKeyState(event.code, false);
 });
 
 canvas.addEventListener("pointerdown", () => {
@@ -60,6 +90,10 @@ function update(dt) {
   state.bolometer.ringAngleA += dt * 0.22;
   state.bolometer.ringAngleB -= dt * 0.34;
 
+  if (state.meta.phase === "playing") {
+    updatePlayer(dt);
+  }
+
   for (const mote of state.cove.motes) {
     mote.x += mote.speedX * dt;
     mote.y += mote.speedY * dt;
@@ -71,6 +105,55 @@ function update(dt) {
     if (mote.x < 0) mote.x = 1;
     if (mote.x > 1) mote.x = 0;
   }
+}
+
+function updatePlayer(dt) {
+  const { keys } = state.input;
+  const p = state.player;
+
+  let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  let inputY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+
+  // Normalize diagonal movement
+  if (inputX !== 0 && inputY !== 0) {
+    const inv = 1 / Math.SQRT2;
+    inputX *= inv;
+    inputY *= inv;
+  }
+
+  if (inputX !== 0) {
+    p.facing = inputX > 0 ? 1 : -1;
+  }
+
+  // Smooth acceleration
+  p.vx += inputX * p.accel * dt;
+  p.vy += inputY * p.accel * dt;
+
+  // Apply damping/friction when no input on that axis
+  if (inputX === 0) {
+    p.vx -= p.vx * Math.min(1, p.friction * dt);
+  }
+  if (inputY === 0) {
+    p.vy -= p.vy * Math.min(1, p.friction * dt);
+  }
+
+  // Clamp to maxSpeed
+  const speed = Math.hypot(p.vx, p.vy);
+  if (speed > p.maxSpeed) {
+    const scale = p.maxSpeed / speed;
+    p.vx *= scale;
+    p.vy *= scale;
+  }
+
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+
+  // Collision boundaries (walkable tidepool chamber)
+  p.x = Math.max(0.22, Math.min(0.78, p.x));
+  p.y = Math.max(0.58, Math.min(0.9, p.y));
+
+  p.isMoving = speed > 0.015;
+  p.animTime += dt * (p.isMoving ? 9 : 2.6);
 }
 
 // Main requestAnimationFrame loop

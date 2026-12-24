@@ -41,6 +41,7 @@ export class Renderer {
     this.drawDistantHeadlands(ctx, width, height);
     this.drawWater(ctx, width, height, t);
     this.drawAncientMachinery(ctx, width, height, state, t);
+    this.drawPlayer(ctx, width, height, state);
     this.drawCoveChambersAndRocks(ctx, width, height);
     this.drawLuminousFlora(ctx, width, height, state, t);
     this.drawRadiantParticles(ctx, width, height, state, t);
@@ -230,6 +231,69 @@ export class Renderer {
     ctx.fillStyle = coreGlow;
     ctx.beginPath();
     ctx.arc(0, 0, baseR * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawPlayer(ctx, w, h, state) {
+    const p = state.player;
+    const px = p.x * w;
+    const py = p.y * h;
+    const bob = p.isMoving ? Math.abs(Math.sin(p.animTime)) * 4 : Math.sin(p.animTime) * 1.5;
+    const lean = p.isMoving ? p.facing * 0.08 : 0;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Water ripple at feet
+    const rippleR = 16 + (p.isMoving ? Math.sin(p.animTime * 0.5) * 4 : Math.sin(p.animTime) * 2);
+    ctx.strokeStyle = p.isMoving ? "rgba(110, 245, 228, 0.45)" : "rgba(169, 199, 214, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, rippleR, rippleR * 0.35, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.translate(0, -bob);
+    ctx.rotate(lean);
+    ctx.scale(p.facing, 1);
+
+    // Cloaked body
+    ctx.fillStyle = "#162d3d";
+    ctx.beginPath();
+    ctx.moveTo(-10, 2);
+    ctx.lineTo(10, 2);
+    ctx.lineTo(7, -20);
+    ctx.lineTo(-7, -20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brass trim on cloak
+    ctx.strokeStyle = PALETTE.brassBright;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Hooded head
+    ctx.fillStyle = "#1c394d";
+    ctx.beginPath();
+    ctx.arc(0, -25, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bolometer staff & glowing lantern tip
+    ctx.strokeStyle = PALETTE.brassMid;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(9, 2);
+    ctx.lineTo(13, -28);
+    ctx.stroke();
+
+    const lanternGlow = ctx.createRadialGradient(13, -30, 1, 13, -30, 14);
+    lanternGlow.addColorStop(0, "rgba(110, 245, 228, 0.95)");
+    lanternGlow.addColorStop(0.5, "rgba(230, 199, 124, 0.35)");
+    lanternGlow.addColorStop(1, "rgba(110, 245, 228, 0)");
+    ctx.fillStyle = lanternGlow;
+    ctx.beginPath();
+    ctx.arc(13, -30, 14, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
