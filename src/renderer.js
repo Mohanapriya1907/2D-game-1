@@ -66,6 +66,7 @@ export class Renderer {
     ctx.restore();
     this.drawChamberMap(ctx, width, height, state);
     this.drawDualBatteryHUD(ctx, width, height, state, t);
+    this.drawLevelGuidance(ctx, width, height, state);
     this.drawDiscoveryBanner(ctx, width, height, state);
     this.drawOverlay(ctx, width, height, state);
   }
@@ -940,6 +941,43 @@ export class Renderer {
       ctx.fillText(statusText, barX + barW * 0.5, rowY + 9.5);
     });
 
+    ctx.restore();
+  }
+
+  drawLevelGuidance(ctx, w, h, state) {
+    if (state.meta.phase !== "playing") return;
+
+    const { nodes } = state.bolometer;
+    const { mappedCount, totalSections } = state.mapping;
+    const anyActive = nodes.some((n) => n.active);
+
+    let message = "";
+    if (state.meta.level.completed) {
+      message = `Level ${state.meta.level.number} Complete — All ${totalSections} Sheltered Cove Chambers Mapped!`;
+    } else if (!anyActive) {
+      message = "Move with WASD/Arrows • Press [E] near a sensor node to activate";
+    } else if (mappedCount === 0) {
+      message = "Aim with Mouse (or Q/R) into dark chambers to scan hidden heat";
+    } else {
+      message = `Map all ${totalSections} chambers (${mappedCount}/${totalSections}) • Shift to Dash`;
+    }
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "500 12px system-ui, sans-serif";
+    const textW = ctx.measureText(message).width;
+    const boxW = textW + 28;
+
+    ctx.fillStyle = "rgba(5, 11, 18, 0.72)";
+    ctx.strokeStyle = state.meta.level.completed ? PALETTE.floraCyan : "rgba(169, 199, 214, 0.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(w * 0.5 - boxW * 0.5, h - 38, boxW, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = state.meta.level.completed ? PALETTE.floraCyan : PALETTE.mistText;
+    ctx.fillText(message, w * 0.5, h - 22);
     ctx.restore();
   }
 

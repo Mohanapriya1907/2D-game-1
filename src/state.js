@@ -8,6 +8,11 @@ export function createGameState() {
       id: "G0931",
       title: "Halcyon Bolometer",
       phase: "title", // "title" | "playing" | "paused"
+      level: {
+        number: 1,
+        name: "Sheltered Cove",
+        completed: false,
+      },
     },
     time: {
       elapsed: 0,

@@ -386,6 +386,9 @@ function revealChamberSection(sectionId) {
     mapping.recentDiscovery = { name: section.name, timer: 3.2 };
     triggerFlash(0.16, "rgba(82, 242, 220, 1)");
     spawnWave(state.bolometer.centralUnit.x, state.bolometer.centralUnit.y, 0.18, "rgba(230, 199, 124, 0.75)");
+    if (mapping.mappedCount >= mapping.totalSections) {
+      state.meta.level.completed = true;
+    }
   }
 }
 
