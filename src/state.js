@@ -29,13 +29,15 @@ export function createGameState() {
       tidePhase: 0,
       windPhase: 0,
       ambientGlow: 0.65,
-      motes: createMotes(36),
+      motes: createMotes(44),
       stars: createStars(48),
+      flora: createFlora(),
     },
     bolometer: {
-      // Reserved for Phase 2+ mechanics
-      resonance: 0,
+      resonance: 0.35,
       calibrated: false,
+      ringAngleA: 0,
+      ringAngleB: 0,
     },
   };
 }
@@ -68,4 +70,13 @@ function createStars(count) {
     });
   }
   return stars;
+}
+
+function createFlora() {
+  return [
+    { x: 0.14, y: 0.76, height: 0.13, blades: 5, hue: "cyan", phase: 0.4 },
+    { x: 0.21, y: 0.84, height: 0.1, blades: 4, hue: "gold", phase: 1.7 },
+    { x: 0.79, y: 0.82, height: 0.12, blades: 5, hue: "cyan", phase: 2.5 },
+    { x: 0.86, y: 0.74, height: 0.14, blades: 6, hue: "teal", phase: 3.9 },
+  ];
 }

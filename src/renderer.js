@@ -1,6 +1,9 @@
+import { PALETTE } from "./palette.js";
+
 /**
  * 2D Canvas rendering system for G0931: Halcyon Bolometer.
- * Renders the sheltered fantasy cove atmosphere, water, cliffs, motes, and UI.
+ * Renders the mystical tidepool environment: dark chambers, moonlit rocks,
+ * glowing water, luminous plants, ancient machinery, and radiant particles.
  */
 export class Renderer {
   constructor(canvas) {
@@ -32,29 +35,31 @@ export class Renderer {
 
     ctx.clearRect(0, 0, width, height);
 
-    this.drawSky(ctx, width, height, state, t);
+    this.drawSky(ctx, width, height, t);
     this.drawStars(ctx, width, height, state, t);
-    this.drawMoon(ctx, width, height, t);
+    this.drawMoon(ctx, width, height);
     this.drawDistantHeadlands(ctx, width, height);
-    this.drawWater(ctx, width, height, state, t);
-    this.drawCoveCliffs(ctx, width, height);
-    this.drawMotes(ctx, width, height, state, t);
+    this.drawWater(ctx, width, height, t);
+    this.drawAncientMachinery(ctx, width, height, state, t);
+    this.drawCoveChambersAndRocks(ctx, width, height);
+    this.drawLuminousFlora(ctx, width, height, state, t);
+    this.drawRadiantParticles(ctx, width, height, state, t);
     this.drawVignette(ctx, width, height);
     this.drawOverlay(ctx, width, height, state);
   }
 
-  drawSky(ctx, w, h, state, t) {
+  drawSky(ctx, w, h, t) {
     const horizonY = h * 0.56;
     const grad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    grad.addColorStop(0, "#06101c");
-    grad.addColorStop(0.55, "#10273b");
-    grad.addColorStop(0.85, "#1c3f52");
-    grad.addColorStop(1, "#2a5664");
+    grad.addColorStop(0, PALETTE.abyss);
+    grad.addColorStop(0.5, PALETTE.chamberDeep);
+    grad.addColorStop(0.82, PALETTE.chamberMid);
+    grad.addColorStop(1, PALETTE.twilightHorizon);
 
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, horizonY + 4);
 
-    // Subtle aurora / halcyon mist band
+    // Subtle halcyon mist band
     const mistAlpha = 0.08 + Math.sin(t * 0.35) * 0.025;
     const mistGrad = ctx.createRadialGradient(
       w * 0.5,
@@ -64,8 +69,8 @@ export class Renderer {
       horizonY * 0.72,
       w * 0.55
     );
-    mistGrad.addColorStop(0, `rgba(126, 214, 200, ${mistAlpha})`);
-    mistGrad.addColorStop(1, "rgba(126, 214, 200, 0)");
+    mistGrad.addColorStop(0, `rgba(82, 242, 220, ${mistAlpha})`);
+    mistGrad.addColorStop(1, "rgba(82, 242, 220, 0)");
     ctx.fillStyle = mistGrad;
     ctx.fillRect(0, 0, w, horizonY);
   }
@@ -80,23 +85,21 @@ export class Renderer {
     }
   }
 
-  drawMoon(ctx, w, h, t) {
+  drawMoon(ctx, w, h) {
     const moonX = w * 0.52;
-    const moonY = h * 0.24;
-    const radius = Math.min(w, h) * 0.055;
+    const moonY = h * 0.23;
+    const radius = Math.min(w, h) * 0.052;
 
-    // Outer halo
-    const halo = ctx.createRadialGradient(moonX, moonY, radius * 0.6, moonX, moonY, radius * 4.2);
-    halo.addColorStop(0, "rgba(235, 218, 172, 0.28)");
-    halo.addColorStop(0.5, "rgba(142, 208, 214, 0.08)");
-    halo.addColorStop(1, "rgba(142, 208, 214, 0)");
+    const halo = ctx.createRadialGradient(moonX, moonY, radius * 0.6, moonX, moonY, radius * 4.4);
+    halo.addColorStop(0, "rgba(244, 235, 208, 0.28)");
+    halo.addColorStop(0.5, "rgba(82, 242, 220, 0.08)");
+    halo.addColorStop(1, "rgba(82, 242, 220, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(moonX, moonY, radius * 4.2, 0, Math.PI * 2);
+    ctx.arc(moonX, moonY, radius * 4.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Moon disc
-    ctx.fillStyle = "#f4ebd0";
+    ctx.fillStyle = PALETTE.moonlight;
     ctx.beginPath();
     ctx.arc(moonX, moonY, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -104,7 +107,7 @@ export class Renderer {
 
   drawDistantHeadlands(ctx, w, h) {
     const horizonY = h * 0.56;
-    ctx.fillStyle = "#122634";
+    ctx.fillStyle = PALETTE.chamberMid;
     ctx.beginPath();
     ctx.moveTo(0, horizonY);
     ctx.lineTo(w * 0.18, horizonY - h * 0.09);
@@ -119,14 +122,28 @@ export class Renderer {
     ctx.fill();
   }
 
-  drawWater(ctx, w, h, state, t) {
+  drawWater(ctx, w, h, t) {
     const horizonY = h * 0.56;
     const waterGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-    waterGrad.addColorStop(0, "#163847");
-    waterGrad.addColorStop(0.45, "#0d2533");
-    waterGrad.addColorStop(1, "#06131c");
+    waterGrad.addColorStop(0, PALETTE.waterSurface);
+    waterGrad.addColorStop(0.5, PALETTE.waterDeep);
+    waterGrad.addColorStop(1, PALETTE.abyss);
 
     ctx.fillStyle = waterGrad;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    // Bioluminescent tidepool center glow
+    const poolGlow = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.76,
+      w * 0.02,
+      w * 0.5,
+      h * 0.76,
+      w * 0.38
+    );
+    poolGlow.addColorStop(0, PALETTE.waterBioGlow);
+    poolGlow.addColorStop(1, "rgba(72, 224, 210, 0)");
+    ctx.fillStyle = poolGlow;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
     // Moonlit shimmer column
@@ -142,8 +159,8 @@ export class Renderer {
       ctx.fillRect(shimmerX + waveOffset - barWidth * 0.5, y, barWidth, 2);
     }
 
-    // Gentle cove swells
-    ctx.strokeStyle = "rgba(169, 199, 214, 0.14)";
+    // Glowing caustic swells
+    ctx.strokeStyle = PALETTE.waterCaustic;
     ctx.lineWidth = 1.5;
     for (let layer = 0; layer < 4; layer++) {
       const baseY = horizonY + (h - horizonY) * (0.18 + layer * 0.2);
@@ -159,40 +176,168 @@ export class Renderer {
     }
   }
 
-  drawCoveCliffs(ctx, w, h) {
-    // Left framing cliff
-    ctx.fillStyle = "#08141e";
+  drawAncientMachinery(ctx, w, h, state, t) {
+    const cx = w * 0.5;
+    const cy = h * 0.73;
+    const baseR = Math.min(w, h) * 0.11;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Submerged stone plinth
+    ctx.fillStyle = PALETTE.rockBase;
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.22);
-    ctx.quadraticCurveTo(w * 0.14, h * 0.35, w * 0.19, h * 0.62);
-    ctx.quadraticCurveTo(w * 0.22, h * 0.82, w * 0.28, h);
+    ctx.ellipse(0, baseR * 0.55, baseR * 1.35, baseR * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer brass ring
+    ctx.save();
+    ctx.rotate(state.bolometer.ringAngleA);
+    ctx.strokeStyle = PALETTE.brassMid;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Engraved ticks on outer ring
+    ctx.strokeStyle = PALETTE.brassBright;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (baseR - 6), Math.sin(a) * (baseR - 6));
+      ctx.lineTo(Math.cos(a) * (baseR + 5), Math.sin(a) * (baseR + 5));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Inner counter-rotating ring
+    ctx.save();
+    ctx.rotate(state.bolometer.ringAngleB);
+    ctx.strokeStyle = PALETTE.brassBright;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 0.66, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Radiant bolometer core
+    const pulse = 0.7 + 0.3 * Math.sin(t * 2.2);
+    const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, baseR * 0.45);
+    coreGlow.addColorStop(0, `rgba(110, 245, 228, ${0.85 * pulse})`);
+    coreGlow.addColorStop(0.5, `rgba(230, 199, 124, ${0.35 * pulse})`);
+    coreGlow.addColorStop(1, "rgba(110, 245, 228, 0)");
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawCoveChambersAndRocks(ctx, w, h) {
+    // Dark upper chamber archways
+    ctx.fillStyle = PALETTE.rockShadow;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w * 0.32, 0);
+    ctx.quadraticCurveTo(w * 0.16, h * 0.12, 0, h * 0.28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(w, 0);
+    ctx.lineTo(w * 0.68, 0);
+    ctx.quadraticCurveTo(w * 0.84, h * 0.12, w, h * 0.26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left moonlit rock ledge
+    ctx.fillStyle = PALETTE.rockBase;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.34);
+    ctx.quadraticCurveTo(w * 0.14, h * 0.44, w * 0.2, h * 0.66);
+    ctx.quadraticCurveTo(w * 0.24, h * 0.84, w * 0.3, h);
     ctx.lineTo(0, h);
     ctx.closePath();
     ctx.fill();
 
-    // Right framing cliff
+    // Moonlit rim highlight on left rock
+    ctx.strokeStyle = PALETTE.moonRim;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(w, h * 0.18);
-    ctx.quadraticCurveTo(w * 0.85, h * 0.34, w * 0.8, h * 0.6);
-    ctx.quadraticCurveTo(w * 0.77, h * 0.82, w * 0.7, h);
+    ctx.moveTo(0, h * 0.34);
+    ctx.quadraticCurveTo(w * 0.14, h * 0.44, w * 0.2, h * 0.66);
+    ctx.stroke();
+
+    // Right moonlit rock ledge
+    ctx.fillStyle = PALETTE.rockBase;
+    ctx.beginPath();
+    ctx.moveTo(w, h * 0.3);
+    ctx.quadraticCurveTo(w * 0.85, h * 0.42, w * 0.79, h * 0.64);
+    ctx.quadraticCurveTo(w * 0.76, h * 0.84, w * 0.69, h);
     ctx.lineTo(w, h);
     ctx.closePath();
     ctx.fill();
+
+    ctx.strokeStyle = PALETTE.moonRim;
+    ctx.beginPath();
+    ctx.moveTo(w, h * 0.3);
+    ctx.quadraticCurveTo(w * 0.85, h * 0.42, w * 0.79, h * 0.64);
+    ctx.stroke();
   }
 
-  drawMotes(ctx, w, h, state, t) {
+  drawLuminousFlora(ctx, w, h, state, t) {
+    for (const cluster of state.cove.flora) {
+      const baseX = cluster.x * w;
+      const baseY = cluster.y * h;
+      const tipColor =
+        cluster.hue === "gold"
+          ? PALETTE.floraGold
+          : cluster.hue === "teal"
+            ? PALETTE.floraTeal
+            : PALETTE.floraCyan;
+
+      for (let i = 0; i < cluster.blades; i++) {
+        const spread = (i - (cluster.blades - 1) / 2) * 14;
+        const sway = Math.sin(t * 1.4 + cluster.phase + i * 0.6) * 8;
+        const tipX = baseX + spread + sway;
+        const tipY = baseY - cluster.height * h * (0.75 + (i % 2) * 0.2);
+
+        ctx.strokeStyle = PALETTE.floraStem;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(baseX + spread * 0.4, (baseY + tipY) * 0.5, tipX, tipY);
+        ctx.stroke();
+
+        ctx.fillStyle = tipColor;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  drawRadiantParticles(ctx, w, h, state, t) {
     for (const mote of state.cove.motes) {
       const pulse = 0.45 + 0.55 * Math.sin(t * 1.8 + mote.phase);
       const x = mote.x * w;
       const y = mote.y * h;
-      const color =
-        mote.hue === "gold"
-          ? `rgba(230, 199, 124, ${pulse * 0.75})`
-          : `rgba(126, 224, 212, ${pulse * 0.7})`;
+      const glowR = mote.radius * 3.5;
 
-      ctx.fillStyle = color;
+      const grad = ctx.createRadialGradient(x, y, 0.5, x, y, glowR);
+      if (mote.hue === "gold") {
+        grad.addColorStop(0, `rgba(242, 207, 126, ${pulse * 0.9})`);
+        grad.addColorStop(1, "rgba(242, 207, 126, 0)");
+      } else {
+        grad.addColorStop(0, `rgba(82, 242, 220, ${pulse * 0.85})`);
+        grad.addColorStop(1, "rgba(82, 242, 220, 0)");
+      }
+
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(x, y, mote.radius, 0, Math.PI * 2);
+      ctx.arc(x, y, glowR, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -204,10 +349,10 @@ export class Renderer {
       Math.min(w, h) * 0.32,
       w * 0.5,
       h * 0.5,
-      Math.max(w, h) * 0.75
+      Math.max(w, h) * 0.78
     );
     vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vig.addColorStop(1, "rgba(3, 8, 13, 0.55)");
+    vig.addColorStop(1, "rgba(3, 8, 13, 0.62)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
   }
@@ -217,38 +362,41 @@ export class Renderer {
       ctx.save();
       ctx.textAlign = "center";
 
-      ctx.fillStyle = "rgba(230, 199, 124, 0.92)";
+      ctx.fillStyle = PALETTE.goldText;
       ctx.font = `600 ${Math.max(26, Math.min(44, w * 0.036))}px Georgia, serif`;
-      ctx.fillText("HALCYON BOLOMETER", w * 0.5, h * 0.42);
+      ctx.fillText("HALCYON BOLOMETER", w * 0.5, h * 0.38);
 
-      ctx.fillStyle = "rgba(169, 199, 214, 0.8)";
+      ctx.fillStyle = PALETTE.mistText;
       ctx.font = `400 ${Math.max(13, Math.min(17, w * 0.015))}px Georgia, serif`;
-      ctx.fillText("G0931  •  Sheltered Cove", w * 0.5, h * 0.47);
+      ctx.fillText("G0931  •  Mystical Tidepool", w * 0.5, h * 0.43);
 
-      ctx.fillStyle = "rgba(230, 199, 124, 0.75)";
-      ctx.font = `400 14px system-ui, sans-serif`;
-      ctx.fillText("Click or press Space to enter the cove", w * 0.5, h * 0.55);
+      ctx.fillStyle = "rgba(230, 199, 124, 0.8)";
+      ctx.font = "400 14px system-ui, sans-serif";
+      ctx.fillText("Click or press Space to enter the cove", w * 0.5, h * 0.5);
       ctx.restore();
     } else if (state.meta.phase === "paused") {
       ctx.save();
-      ctx.fillStyle = "rgba(6, 16, 28, 0.55)";
+      ctx.fillStyle = "rgba(5, 11, 18, 0.58)";
       ctx.fillRect(0, 0, w, h);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#e6c77c";
+      ctx.fillStyle = PALETTE.goldText;
       ctx.font = "600 28px Georgia, serif";
       ctx.fillText("PAUSED", w * 0.5, h * 0.48);
-      ctx.fillStyle = "rgba(169, 199, 214, 0.85)";
+      ctx.fillStyle = PALETTE.mistText;
       ctx.font = "400 14px system-ui, sans-serif";
       ctx.fillText("Press P or Esc to resume", w * 0.5, h * 0.53);
       ctx.restore();
     }
 
-    // Minimal corner status
     ctx.save();
     ctx.fillStyle = "rgba(169, 199, 214, 0.55)";
     ctx.font = "12px monospace";
     ctx.textAlign = "left";
-    ctx.fillText(`G0931 | ${state.meta.phase.toUpperCase()} | ${Math.round(state.time.fps)} FPS`, 16, 24);
+    ctx.fillText(
+      `G0931 | ${state.meta.phase.toUpperCase()} | ${Math.round(state.time.fps)} FPS`,
+      16,
+      24
+    );
     ctx.restore();
   }
 }

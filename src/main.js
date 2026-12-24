@@ -57,6 +57,8 @@ function update(dt) {
   state.time.elapsed += dt;
   state.cove.tidePhase += dt * 0.4;
   state.cove.windPhase += dt * 0.25;
+  state.bolometer.ringAngleA += dt * 0.22;
+  state.bolometer.ringAngleB -= dt * 0.34;
 
   for (const mote of state.cove.motes) {
     mote.x += mote.speedX * dt;
