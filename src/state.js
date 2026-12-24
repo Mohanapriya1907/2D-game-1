@@ -31,6 +31,7 @@ export function createGameState() {
         right: false,
         aimLeft: false,
         aimRight: false,
+        dash: false,
       },
     },
     player: {
@@ -44,6 +45,13 @@ export function createGameState() {
       facing: 1, // 1 = right, -1 = left
       isMoving: false,
       animTime: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      dashSpeed: 0.72,
+      dashCost: 0.15,
+      dashDirX: 1,
+      dashDirY: 0,
+      dashTrail: [],
     },
     cove: {
       tidePhase: 0,

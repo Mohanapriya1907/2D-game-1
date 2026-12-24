@@ -389,10 +389,22 @@ export class Renderer {
 
   drawPlayer(ctx, w, h, state) {
     const p = state.player;
+
+    // Render dash afterimage trail
+    for (const ghost of p.dashTrail) {
+      ctx.save();
+      ctx.translate(ghost.x * w, ghost.y * h);
+      ctx.fillStyle = `rgba(82, 242, 220, ${ghost.alpha * 0.45})`;
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 10, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     const px = p.x * w;
     const py = p.y * h;
     const bob = p.isMoving ? Math.abs(Math.sin(p.animTime)) * 4 : Math.sin(p.animTime) * 1.5;
-    const lean = p.isMoving ? p.facing * 0.08 : 0;
+    const lean = p.dashTimer > 0 ? p.facing * 0.22 : p.isMoving ? p.facing * 0.08 : 0;
 
     ctx.save();
     ctx.translate(px, py);

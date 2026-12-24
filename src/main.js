@@ -44,6 +44,10 @@ function setKeyState(code, isDown) {
     case "KeyR":
       state.input.keys.aimRight = isDown;
       return true;
+    case "ShiftLeft":
+    case "ShiftRight":
+      state.input.keys.dash = isDown;
+      return true;
     default:
       return false;
   }
@@ -56,6 +60,9 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Space" && state.meta.phase === "title") {
     event.preventDefault();
     startOrToggle();
+  } else if ((event.code === "ShiftLeft" || event.code === "ShiftRight") && state.meta.phase === "playing") {
+    event.preventDefault();
+    tryDash();
   } else if ((event.code === "KeyE" || event.code === "Space") && state.meta.phase === "playing") {
     event.preventDefault();
     interactWithNearbyNode();
@@ -131,42 +138,90 @@ function update(dt) {
   }
 }
 
+function tryDash() {
+  const p = state.player;
+  if (p.dashTimer > 0 || p.dashCooldown > 0) return;
+
+  const { west, east } = state.bolometer.batteries;
+  const perCellCost = p.dashCost * 0.5;
+  if (west.charge < perCellCost || east.charge < perCellCost) {
+    return; // Insufficient dual-battery energy
+  }
+
+  west.charge = Math.max(0, west.charge - perCellCost);
+  east.charge = Math.max(0, east.charge - perCellCost);
+
+  const { keys } = state.input;
+  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+
+  if (dx === 0 && dy === 0) {
+    dx = p.facing;
+  } else if (dx !== 0 && dy !== 0) {
+    const inv = 1 / Math.SQRT2;
+    dx *= inv;
+    dy *= inv;
+  }
+
+  p.dashDirX = dx;
+  p.dashDirY = dy;
+  p.dashTimer = 0.18;
+  p.dashCooldown = 0.65;
+}
+
 function updatePlayer(dt) {
   const { keys } = state.input;
   const p = state.player;
 
-  let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  let inputY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
 
-  // Normalize diagonal movement
-  if (inputX !== 0 && inputY !== 0) {
-    const inv = 1 / Math.SQRT2;
-    inputX *= inv;
-    inputY *= inv;
+  // Fade dash trail
+  for (let i = p.dashTrail.length - 1; i >= 0; i--) {
+    p.dashTrail[i].alpha -= dt * 4.5;
+    if (p.dashTrail[i].alpha <= 0) {
+      p.dashTrail.splice(i, 1);
+    }
   }
 
-  if (inputX !== 0) {
-    p.facing = inputX > 0 ? 1 : -1;
-  }
+  if (p.dashTimer > 0) {
+    p.dashTimer = Math.max(0, p.dashTimer - dt);
+    p.vx = p.dashDirX * p.dashSpeed;
+    p.vy = p.dashDirY * p.dashSpeed;
+    p.dashTrail.push({ x: p.x, y: p.y, alpha: 0.75 });
+  } else {
+    let inputX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    let inputY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
 
-  // Smooth acceleration
-  p.vx += inputX * p.accel * dt;
-  p.vy += inputY * p.accel * dt;
+    // Normalize diagonal movement
+    if (inputX !== 0 && inputY !== 0) {
+      const inv = 1 / Math.SQRT2;
+      inputX *= inv;
+      inputY *= inv;
+    }
 
-  // Apply damping/friction when no input on that axis
-  if (inputX === 0) {
-    p.vx -= p.vx * Math.min(1, p.friction * dt);
-  }
-  if (inputY === 0) {
-    p.vy -= p.vy * Math.min(1, p.friction * dt);
-  }
+    if (inputX !== 0) {
+      p.facing = inputX > 0 ? 1 : -1;
+    }
 
-  // Clamp to maxSpeed
-  const speed = Math.hypot(p.vx, p.vy);
-  if (speed > p.maxSpeed) {
-    const scale = p.maxSpeed / speed;
-    p.vx *= scale;
-    p.vy *= scale;
+    // Smooth acceleration
+    p.vx += inputX * p.accel * dt;
+    p.vy += inputY * p.accel * dt;
+
+    // Apply damping/friction when no input on that axis
+    if (inputX === 0) {
+      p.vx -= p.vx * Math.min(1, p.friction * dt);
+    }
+    if (inputY === 0) {
+      p.vy -= p.vy * Math.min(1, p.friction * dt);
+    }
+
+    // Clamp to maxSpeed
+    const speed = Math.hypot(p.vx, p.vy);
+    if (speed > p.maxSpeed) {
+      const scale = p.maxSpeed / speed;
+      p.vx *= scale;
+      p.vy *= scale;
+    }
   }
 
   p.x += p.vx * dt;
@@ -175,8 +230,9 @@ function updatePlayer(dt) {
   // Environmental collision detection (chamber bounds & stone obstacles)
   resolveEnvironmentCollision(p);
 
-  p.isMoving = speed > 0.015;
-  p.animTime += dt * (p.isMoving ? 9 : 2.6);
+  const finalSpeed = Math.hypot(p.vx, p.vy);
+  p.isMoving = finalSpeed > 0.015;
+  p.animTime += dt * (p.dashTimer > 0 ? 18 : p.isMoving ? 9 : 2.6);
 }
 
 function interactWithNearbyNode() {
