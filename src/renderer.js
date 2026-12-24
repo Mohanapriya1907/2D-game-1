@@ -51,6 +51,7 @@ export class Renderer {
     this.drawLuminousFlora(ctx, width, height, state, t);
     this.drawRadiantParticles(ctx, width, height, state, t);
     this.drawForegroundDepth(ctx, width, height, t);
+    this.drawTargetingReticle(ctx, width, height, state);
     this.drawVignette(ctx, width, height);
     this.drawOverlay(ctx, width, height, state);
   }
@@ -287,9 +288,51 @@ export class Renderer {
       const nx = node.x * w;
       const ny = node.y * h;
       const isNearby = state.bolometer.nearbyNodeId === node.id;
+      const isSelected = state.bolometer.selectedNodeId === node.id;
 
       ctx.save();
       ctx.translate(nx, ny);
+
+      // Aiming direction cone & beam
+      if (node.active || isSelected) {
+        const aimLen = Math.min(w, h) * (node.active ? 0.24 : 0.14);
+        const coneSpread = 0.14;
+        ctx.save();
+        ctx.translate(0, -6);
+        ctx.rotate(node.aimAngle);
+
+        const coneGrad = ctx.createLinearGradient(0, 0, aimLen, 0);
+        coneGrad.addColorStop(0, node.active ? "rgba(82, 242, 220, 0.42)" : "rgba(230, 199, 124, 0.24)");
+        coneGrad.addColorStop(1, "rgba(82, 242, 220, 0)");
+
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(aimLen, -Math.tan(coneSpread) * aimLen);
+        ctx.lineTo(aimLen, Math.tan(coneSpread) * aimLen);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp center aim line
+        ctx.strokeStyle = node.active ? "rgba(110, 245, 228, 0.75)" : "rgba(230, 199, 124, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(14, 0);
+        ctx.lineTo(aimLen, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Selection indicator ring
+      if (isSelected && state.meta.phase === "playing") {
+        ctx.strokeStyle = "rgba(230, 199, 124, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 24, 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Stone & brass tripod base
       ctx.fillStyle = PALETTE.rockBase;
@@ -604,6 +647,37 @@ export class Renderer {
     fgMist.addColorStop(1, `rgba(82, 242, 220, ${mistAlpha})`);
     ctx.fillStyle = fgMist;
     ctx.fillRect(0, h * 0.82, w, h * 0.18);
+  }
+
+  drawTargetingReticle(ctx, w, h, state) {
+    if (state.meta.phase !== "playing") return;
+
+    const rx = state.input.pointerX * w;
+    const ry = state.input.pointerY * h;
+
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.strokeStyle = "rgba(230, 199, 124, 0.7)";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crosshair ticks
+    const tick = 5;
+    ctx.beginPath();
+    ctx.moveTo(-15, 0);
+    ctx.lineTo(-10 + tick * 0.4, 0);
+    ctx.moveTo(10 - tick * 0.4, 0);
+    ctx.lineTo(15, 0);
+    ctx.moveTo(0, -15);
+    ctx.lineTo(0, -10 + tick * 0.4);
+    ctx.moveTo(0, 10 - tick * 0.4);
+    ctx.lineTo(0, 15);
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   drawVignette(ctx, w, h) {

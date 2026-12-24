@@ -38,6 +38,12 @@ function setKeyState(code, isDown) {
     case "ArrowRight":
       state.input.keys.right = isDown;
       return true;
+    case "KeyQ":
+      state.input.keys.aimLeft = isDown;
+      return true;
+    case "KeyR":
+      state.input.keys.aimRight = isDown;
+      return true;
     default:
       return false;
   }
@@ -79,6 +85,16 @@ canvas.addEventListener("pointermove", (event) => {
   if (state.viewport.width > 0 && state.viewport.height > 0) {
     state.input.pointerX = event.clientX / state.viewport.width;
     state.input.pointerY = event.clientY / state.viewport.height;
+
+    if (state.meta.phase === "playing") {
+      const targetId = state.bolometer.nearbyNodeId || state.bolometer.selectedNodeId;
+      const node = state.bolometer.nodes.find((n) => n.id === targetId);
+      if (node) {
+        const dx = (state.input.pointerX - node.x) * state.viewport.width;
+        const dy = (state.input.pointerY - node.y) * state.viewport.height;
+        node.aimAngle = Math.atan2(dy, dx);
+      }
+    }
   }
 });
 
@@ -189,6 +205,19 @@ function updateBolometer(dt) {
   }
 
   b.nearbyNodeId = closestId;
+  if (closestId) {
+    b.selectedNodeId = closestId;
+  }
+
+  // Keyboard-based sensor rotation (Q / R)
+  const targetNode = b.nodes.find((n) => n.id === (b.nearbyNodeId || b.selectedNodeId));
+  if (targetNode) {
+    const aimDir = (state.input.keys.aimRight ? 1 : 0) - (state.input.keys.aimLeft ? 1 : 0);
+    if (aimDir !== 0) {
+      targetNode.aimAngle += aimDir * 1.8 * dt;
+    }
+  }
+
   b.resonance = totalCharge / b.nodes.length;
   b.calibrated = b.nodes.every((n) => n.active);
 }

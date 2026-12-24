@@ -29,6 +29,8 @@ export function createGameState() {
         down: false,
         left: false,
         right: false,
+        aimLeft: false,
+        aimRight: false,
       },
     },
     player: {
@@ -57,10 +59,11 @@ export function createGameState() {
       ringAngleA: 0,
       ringAngleB: 0,
       nearbyNodeId: null,
+      selectedNodeId: "west",
       centralUnit: { x: 0.5, y: 0.73 },
       nodes: [
-        { id: "west", label: "West Eddy Node", x: 0.32, y: 0.75, active: false, charge: 0, radius: 0.055 },
-        { id: "east", label: "East Eddy Node", x: 0.68, y: 0.76, active: false, charge: 0, radius: 0.055 },
+        { id: "west", label: "West Eddy Node", x: 0.32, y: 0.75, active: false, charge: 0, radius: 0.055, aimAngle: -0.2 },
+        { id: "east", label: "East Eddy Node", x: 0.68, y: 0.76, active: false, charge: 0, radius: 0.055, aimAngle: Math.PI + 0.2 },
       ],
     },
   };
