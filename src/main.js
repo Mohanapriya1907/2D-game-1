@@ -50,6 +50,9 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Space" && state.meta.phase === "title") {
     event.preventDefault();
     startOrToggle();
+  } else if ((event.code === "KeyE" || event.code === "Space") && state.meta.phase === "playing") {
+    event.preventDefault();
+    interactWithNearbyNode();
   } else if (event.code === "KeyP" || event.code === "Escape") {
     if (state.meta.phase === "playing") {
       state.meta.phase = "paused";
@@ -93,6 +96,7 @@ function update(dt) {
 
   if (state.meta.phase === "playing") {
     updatePlayer(dt);
+    updateBolometer(dt);
   }
 
   for (const mote of state.cove.motes) {
@@ -154,6 +158,39 @@ function updatePlayer(dt) {
 
   p.isMoving = speed > 0.015;
   p.animTime += dt * (p.isMoving ? 9 : 2.6);
+}
+
+function interactWithNearbyNode() {
+  const { nearbyNodeId, nodes } = state.bolometer;
+  if (!nearbyNodeId) return;
+  const node = nodes.find((n) => n.id === nearbyNodeId);
+  if (node) {
+    node.active = !node.active;
+  }
+}
+
+function updateBolometer(dt) {
+  const p = state.player;
+  const b = state.bolometer;
+  let closestId = null;
+  let closestDist = Infinity;
+  let totalCharge = 0;
+
+  for (const node of b.nodes) {
+    const dist = Math.hypot(p.x - node.x, p.y - node.y);
+    if (dist <= node.radius && dist < closestDist) {
+      closestDist = dist;
+      closestId = node.id;
+    }
+
+    const target = node.active ? 1 : 0;
+    node.charge += (target - node.charge) * Math.min(1, dt * 4.5);
+    totalCharge += node.charge;
+  }
+
+  b.nearbyNodeId = closestId;
+  b.resonance = totalCharge / b.nodes.length;
+  b.calibrated = b.nodes.every((n) => n.active);
 }
 
 // Main requestAnimationFrame loop

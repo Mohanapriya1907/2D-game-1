@@ -42,7 +42,9 @@ export class Renderer {
     this.drawDistantHeadlands(ctx, width, height);
     this.drawWater(ctx, width, height, t);
     this.drawTidepoolsAndPlatforms(ctx, width, height, t);
+    this.drawBolometerConnections(ctx, width, height, state, t);
     this.drawAncientMachinery(ctx, width, height, state, t);
+    this.drawSensorNodes(ctx, width, height, state, t);
     this.drawObstacles(ctx, width, height);
     this.drawPlayer(ctx, width, height, state);
     this.drawCoveChambersAndRocks(ctx, width, height);
@@ -238,6 +240,104 @@ export class Renderer {
     ctx.fill();
 
     ctx.restore();
+  }
+
+  drawBolometerConnections(ctx, w, h, state, t) {
+    const cu = state.bolometer.centralUnit;
+    const cx = cu.x * w;
+    const cy = cu.y * h;
+
+    for (const node of state.bolometer.nodes) {
+      const nx = node.x * w;
+      const ny = node.y * h;
+
+      // Subtle dormant conduit line
+      ctx.strokeStyle = "rgba(156, 116, 56, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      if (node.charge > 0.02) {
+        // Radiant energy beam
+        ctx.save();
+        ctx.strokeStyle = `rgba(82, 242, 220, ${0.25 + node.charge * 0.55})`;
+        ctx.lineWidth = 2 + node.charge * 3;
+        ctx.beginPath();
+        ctx.moveTo(nx, ny);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+
+        // Traveling energy pulse bead
+        const progress = (t * 0.85) % 1;
+        const px = nx + (cx - nx) * progress;
+        const py = ny + (cy - ny) * progress;
+        ctx.fillStyle = PALETTE.brassBright;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5 * node.charge, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  drawSensorNodes(ctx, w, h, state, t) {
+    for (const node of state.bolometer.nodes) {
+      const nx = node.x * w;
+      const ny = node.y * h;
+      const isNearby = state.bolometer.nearbyNodeId === node.id;
+
+      ctx.save();
+      ctx.translate(nx, ny);
+
+      // Stone & brass tripod base
+      ctx.fillStyle = PALETTE.rockBase;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 18, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating emitter ring
+      ctx.save();
+      ctx.rotate(t * (node.active ? 1.4 : 0.3));
+      ctx.strokeStyle = node.active ? PALETTE.brassBright : PALETTE.brassMid;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -6, 14, 0, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.restore();
+
+      // Radiant crystal core
+      const glowR = 12 + node.charge * 14;
+      const coreGrad = ctx.createRadialGradient(0, -6, 1, 0, -6, glowR);
+      if (node.charge > 0.05) {
+        coreGrad.addColorStop(0, `rgba(110, 245, 228, ${0.95 * node.charge})`);
+        coreGrad.addColorStop(0.5, `rgba(230, 199, 124, ${0.4 * node.charge})`);
+        coreGrad.addColorStop(1, "rgba(110, 245, 228, 0)");
+      } else {
+        coreGrad.addColorStop(0, "rgba(169, 199, 214, 0.35)");
+        coreGrad.addColorStop(1, "rgba(169, 199, 214, 0)");
+      }
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, -6, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Interactive prompt when player is nearby
+      if (isNearby && state.meta.phase === "playing") {
+        ctx.fillStyle = "rgba(5, 11, 18, 0.78)";
+        ctx.beginPath();
+        ctx.roundRect(-52, -44, 104, 22, 6);
+        ctx.fill();
+
+        ctx.fillStyle = PALETTE.goldText;
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(node.active ? "[E] Deactivate" : "[E] Activate", 0, -29);
+      }
+
+      ctx.restore();
+    }
   }
 
   drawPlayer(ctx, w, h, state) {
