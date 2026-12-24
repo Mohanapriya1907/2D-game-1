@@ -1170,7 +1170,12 @@ export class Renderer {
     );
     ctx.fillStyle = "rgba(169, 199, 214, 0.5)";
     ctx.font = "11px monospace";
-    ctx.fillText(`[P] Pause  •  [Backspace] Restart  •  ${Math.round(state.time.fps)} FPS`, 16, 42);
+    const muteLabel = state.meta.muted ? "[M] Unmute (Muted)" : "[M] Mute";
+    ctx.fillText(
+      `[P] Pause  •  [Backspace] Restart  •  ${muteLabel}  •  ${Math.round(state.time.fps)} FPS`,
+      16,
+      42
+    );
     ctx.restore();
   }
 }

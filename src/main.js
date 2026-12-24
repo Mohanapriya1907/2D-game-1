@@ -1,10 +1,12 @@
 import { createGameState } from "./state.js";
 import { Renderer } from "./renderer.js";
 import { resolveEnvironmentCollision, resolveEddyHazards } from "./environment.js";
+import { SoundEngine } from "./audio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const state = createGameState();
 const renderer = new Renderer(canvas);
+const sound = new SoundEngine();
 
 function handleResize() {
   renderer.resize(state.viewport);
@@ -15,6 +17,7 @@ handleResize();
 
 // Input handling
 function startOrToggle() {
+  sound.unlock();
   if (state.meta.phase === "title") {
     state.meta.phase = "playing";
   } else if (state.meta.phase === "level_complete") {
@@ -134,6 +137,8 @@ window.addEventListener("keydown", (event) => {
     } else if (state.meta.phase === "paused") {
       state.meta.phase = "playing";
     }
+  } else if (event.code === "KeyM") {
+    state.meta.muted = sound.toggleMute();
   } else if (event.code === "Backspace" && (state.meta.phase === "playing" || state.meta.phase === "paused")) {
     event.preventDefault();
     startLevel(state.meta.level.number);
@@ -242,6 +247,7 @@ function tryDash() {
   spawnWave(p.x, p.y, 0.08, "rgba(82, 242, 220, 0.7)");
   spawnSparks(p.x, p.y, 10, "rgba(110, 245, 228, 0.9)");
   state.effects.shakeTimer = 0.08;
+  sound.playDash();
 }
 
 function updatePlayer(dt) {
@@ -320,6 +326,7 @@ function interactWithNearbyNode() {
       return; // Cannot activate while depleted
     }
     node.active = !node.active;
+    sound.playSensorToggle(node.active);
     spawnWave(
       node.x,
       node.y,
@@ -389,6 +396,7 @@ function updateBatteries(dt) {
         spawnSparks(node.x, node.y, 12, "rgba(255, 130, 100, 0.9)");
         triggerFlash(0.14, "rgba(224, 108, 117, 1)");
         state.effects.shakeTimer = 0.16;
+        sound.playBatteryWarning();
       }
     } else {
       const rate = nearCentral ? bat.rechargeRate * 1.5 : bat.rechargeRate;
@@ -437,6 +445,7 @@ function updateHeatDetection(dt) {
       source.scanProgress = Math.min(1, source.scanProgress + 0.7 * dt);
       if (source.scanProgress >= 1) {
         source.detected = true;
+        sound.playHeatDetected();
         spawnWave(source.x, source.y, 0.12, "rgba(255, 200, 100, 0.85)");
         spawnSparks(source.x, source.y, 16, "rgba(255, 210, 120, 0.95)");
         revealChamberSection(source.sectionId);
@@ -459,6 +468,7 @@ function revealChamberSection(sectionId) {
     if (mapping.mappedCount >= mapping.totalSections) {
       state.meta.level.completed = true;
       state.meta.phase = "level_complete";
+      sound.playLevelComplete();
     }
   }
 }
