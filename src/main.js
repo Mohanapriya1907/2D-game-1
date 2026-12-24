@@ -1,5 +1,6 @@
 import { createGameState } from "./state.js";
 import { Renderer } from "./renderer.js";
+import { resolveEnvironmentCollision } from "./environment.js";
 
 const canvas = document.getElementById("gameCanvas");
 const state = createGameState();
@@ -148,9 +149,8 @@ function updatePlayer(dt) {
   p.x += p.vx * dt;
   p.y += p.vy * dt;
 
-  // Collision boundaries (walkable tidepool chamber)
-  p.x = Math.max(0.22, Math.min(0.78, p.x));
-  p.y = Math.max(0.58, Math.min(0.9, p.y));
+  // Environmental collision detection (chamber bounds & stone obstacles)
+  resolveEnvironmentCollision(p);
 
   p.isMoving = speed > 0.015;
   p.animTime += dt * (p.isMoving ? 9 : 2.6);

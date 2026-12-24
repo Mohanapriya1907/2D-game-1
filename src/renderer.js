@@ -1,4 +1,5 @@
 import { PALETTE } from "./palette.js";
+import { ENVIRONMENT, isInTidepool } from "./environment.js";
 
 /**
  * 2D Canvas rendering system for G0931: Halcyon Bolometer.
@@ -40,11 +41,14 @@ export class Renderer {
     this.drawMoon(ctx, width, height);
     this.drawDistantHeadlands(ctx, width, height);
     this.drawWater(ctx, width, height, t);
+    this.drawTidepoolsAndPlatforms(ctx, width, height, t);
     this.drawAncientMachinery(ctx, width, height, state, t);
+    this.drawObstacles(ctx, width, height);
     this.drawPlayer(ctx, width, height, state);
     this.drawCoveChambersAndRocks(ctx, width, height);
     this.drawLuminousFlora(ctx, width, height, state, t);
     this.drawRadiantParticles(ctx, width, height, state, t);
+    this.drawForegroundDepth(ctx, width, height, t);
     this.drawVignette(ctx, width, height);
     this.drawOverlay(ctx, width, height, state);
   }
@@ -246,13 +250,15 @@ export class Renderer {
     ctx.save();
     ctx.translate(px, py);
 
-    // Water ripple at feet
-    const rippleR = 16 + (p.isMoving ? Math.sin(p.animTime * 0.5) * 4 : Math.sin(p.animTime) * 2);
-    ctx.strokeStyle = p.isMoving ? "rgba(110, 245, 228, 0.45)" : "rgba(169, 199, 214, 0.25)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 4, rippleR, rippleR * 0.35, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    // Water ripple at feet only when wading in a tidepool
+    if (isInTidepool(p.x, p.y)) {
+      const rippleR = 16 + (p.isMoving ? Math.sin(p.animTime * 0.5) * 4 : Math.sin(p.animTime) * 2);
+      ctx.strokeStyle = p.isMoving ? "rgba(110, 245, 228, 0.48)" : "rgba(169, 199, 214, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, rippleR, rippleR * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.translate(0, -bob);
     ctx.rotate(lean);
@@ -404,6 +410,100 @@ export class Renderer {
       ctx.arc(x, y, glowR, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  drawTidepoolsAndPlatforms(ctx, w, h, t) {
+    // Interconnected tidepool basins
+    for (const pool of ENVIRONMENT.pools) {
+      const cx = pool.x * w;
+      const cy = pool.y * h;
+      const rx = pool.rx * w;
+      const ry = pool.ry * h;
+
+      const glow = ctx.createRadialGradient(cx, cy, rx * 0.15, cx, cy, rx);
+      glow.addColorStop(0, "rgba(82, 242, 220, 0.22)");
+      glow.addColorStop(0.7, "rgba(21, 61, 77, 0.45)");
+      glow.addColorStop(1, "rgba(8, 28, 40, 0)");
+
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(110, 245, 228, ${0.18 + 0.06 * Math.sin(t * 1.5)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.92, ry * 0.92, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Stone platforms & navigable causeways
+    for (const plat of ENVIRONMENT.platforms) {
+      const px = plat.x * w;
+      const py = plat.y * h;
+      const pw = plat.w * w;
+      const ph = plat.h * h;
+
+      ctx.fillStyle = PALETTE.rockBase;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = PALETTE.moonRim;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px + 8, py + 1);
+      ctx.lineTo(px + pw - 8, py + 1);
+      ctx.stroke();
+    }
+  }
+
+  drawObstacles(ctx, w, h) {
+    for (const obs of ENVIRONMENT.obstacles) {
+      const cx = obs.x * w;
+      const cy = obs.y * h;
+      const r = obs.r * Math.min(w, h);
+
+      ctx.fillStyle = PALETTE.rockShadow;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + r * 0.35, r * 1.15, r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = PALETTE.rockBase;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = PALETTE.moonRim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1, Math.PI * 1.1, Math.PI * 1.85);
+      ctx.stroke();
+    }
+  }
+
+  drawForegroundDepth(ctx, w, h, t) {
+    ctx.fillStyle = "rgba(5, 11, 18, 0.85)";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.86);
+    ctx.quadraticCurveTo(w * 0.1, h * 0.9, w * 0.16, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(w, h * 0.84);
+    ctx.quadraticCurveTo(w * 0.9, h * 0.89, w * 0.84, h);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    const mistAlpha = 0.06 + Math.sin(t * 0.5) * 0.02;
+    const fgMist = ctx.createLinearGradient(0, h * 0.82, 0, h);
+    fgMist.addColorStop(0, "rgba(82, 242, 220, 0)");
+    fgMist.addColorStop(1, `rgba(82, 242, 220, ${mistAlpha})`);
+    ctx.fillStyle = fgMist;
+    ctx.fillRect(0, h * 0.82, w, h * 0.18);
   }
 
   drawVignette(ctx, w, h) {
