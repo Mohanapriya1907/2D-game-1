@@ -123,6 +123,7 @@ function update(dt) {
     updateBatteries(dt);
     updateHeatDetection(dt);
     updateMappingBanner(dt);
+    updateEffects(dt);
   }
 
   for (const mote of state.cove.motes) {
@@ -167,6 +168,10 @@ function tryDash() {
   p.dashDirY = dy;
   p.dashTimer = 0.18;
   p.dashCooldown = 0.65;
+
+  spawnWave(p.x, p.y, 0.08, "rgba(82, 242, 220, 0.7)");
+  spawnSparks(p.x, p.y, 10, "rgba(110, 245, 228, 0.9)");
+  state.effects.shakeTimer = 0.08;
 }
 
 function updatePlayer(dt) {
@@ -245,6 +250,18 @@ function interactWithNearbyNode() {
       return; // Cannot activate while depleted
     }
     node.active = !node.active;
+    spawnWave(
+      node.x,
+      node.y,
+      0.11,
+      node.active ? "rgba(82, 242, 220, 0.8)" : "rgba(230, 199, 124, 0.5)"
+    );
+    spawnSparks(
+      node.x,
+      node.y,
+      node.active ? 14 : 6,
+      node.active ? "rgba(110, 245, 228, 0.95)" : "rgba(230, 199, 124, 0.75)"
+    );
   }
 }
 
@@ -298,6 +315,10 @@ function updateBatteries(dt) {
       if (bat.charge <= 0) {
         bat.depleted = true;
         node.active = false;
+        spawnWave(node.x, node.y, 0.1, "rgba(224, 108, 117, 0.8)");
+        spawnSparks(node.x, node.y, 12, "rgba(255, 130, 100, 0.9)");
+        triggerFlash(0.14, "rgba(224, 108, 117, 1)");
+        state.effects.shakeTimer = 0.16;
       }
     } else {
       const rate = nearCentral ? bat.rechargeRate * 1.5 : bat.rechargeRate;
@@ -346,6 +367,8 @@ function updateHeatDetection(dt) {
       source.scanProgress = Math.min(1, source.scanProgress + 0.7 * dt);
       if (source.scanProgress >= 1) {
         source.detected = true;
+        spawnWave(source.x, source.y, 0.12, "rgba(255, 200, 100, 0.85)");
+        spawnSparks(source.x, source.y, 16, "rgba(255, 210, 120, 0.95)");
         revealChamberSection(source.sectionId);
       }
     } else {
@@ -361,6 +384,62 @@ function revealChamberSection(sectionId) {
     section.mapped = true;
     mapping.mappedCount = mapping.sections.filter((s) => s.mapped).length;
     mapping.recentDiscovery = { name: section.name, timer: 3.2 };
+    triggerFlash(0.16, "rgba(82, 242, 220, 1)");
+    spawnWave(state.bolometer.centralUnit.x, state.bolometer.centralUnit.y, 0.18, "rgba(230, 199, 124, 0.75)");
+  }
+}
+
+function spawnWave(x, y, maxR, color) {
+  state.effects.waves.push({ x, y, r: 0.01, maxR, alpha: 0.9, color });
+}
+
+function spawnSparks(x, y, count, color) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.04 + Math.random() * 0.12;
+    state.effects.sparks.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8,
+      size: 2 + Math.random() * 2.5,
+      color,
+    });
+  }
+}
+
+function triggerFlash(alpha, color) {
+  state.effects.screenFlash.alpha = alpha;
+  state.effects.screenFlash.color = color;
+}
+
+function updateEffects(dt) {
+  const fx = state.effects;
+
+  if (fx.shakeTimer > 0) {
+    fx.shakeTimer = Math.max(0, fx.shakeTimer - dt);
+  }
+  if (fx.screenFlash.alpha > 0) {
+    fx.screenFlash.alpha = Math.max(0, fx.screenFlash.alpha - dt * 0.45);
+  }
+
+  for (let i = fx.waves.length - 1; i >= 0; i--) {
+    const w = fx.waves[i];
+    w.r += (w.maxR - w.r) * Math.min(1, dt * 6);
+    w.alpha -= dt * 1.4;
+    if (w.alpha <= 0) fx.waves.splice(i, 1);
+  }
+
+  for (let i = fx.sparks.length - 1; i >= 0; i--) {
+    const s = fx.sparks[i];
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vx *= 0.94;
+    s.vy *= 0.94;
+    s.life -= dt;
+    if (s.life <= 0) fx.sparks.splice(i, 1);
   }
 }
 

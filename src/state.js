@@ -95,6 +95,12 @@ export function createGameState() {
         { id: "se", name: "Southeast Tide-Shelf", x: 0.58, y: 0.74, w: 0.21, h: 0.17, mapped: false },
       ],
     },
+    effects: {
+      waves: [],
+      sparks: [],
+      screenFlash: { alpha: 0, color: "rgba(82, 242, 220, 1)" },
+      shakeTimer: 0,
+    },
   };
 }
 

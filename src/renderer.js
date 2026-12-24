@@ -36,6 +36,12 @@ export class Renderer {
 
     ctx.clearRect(0, 0, width, height);
 
+    ctx.save();
+    if (state.effects.shakeTimer > 0) {
+      const mag = state.effects.shakeTimer * 24;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
     this.drawSky(ctx, width, height, t);
     this.drawStars(ctx, width, height, state, t);
     this.drawMoon(ctx, width, height);
@@ -51,9 +57,13 @@ export class Renderer {
     this.drawCoveChambersAndRocks(ctx, width, height);
     this.drawLuminousFlora(ctx, width, height, state, t);
     this.drawRadiantParticles(ctx, width, height, state, t);
+    this.drawEnergyWaves(ctx, width, height, state);
+    this.drawEffectSparks(ctx, width, height, state);
     this.drawForegroundDepth(ctx, width, height, t);
     this.drawTargetingReticle(ctx, width, height, state);
     this.drawVignette(ctx, width, height);
+    this.drawScreenFlash(ctx, width, height, state);
+    ctx.restore();
     this.drawChamberMap(ctx, width, height, state);
     this.drawDualBatteryHUD(ctx, width, height, state, t);
     this.drawDiscoveryBanner(ctx, width, height, state);
@@ -756,6 +766,42 @@ export class Renderer {
     vig.addColorStop(1, "rgba(3, 8, 13, 0.62)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+  }
+
+  drawEnergyWaves(ctx, w, h, state) {
+    const scale = Math.min(w, h);
+    for (const wave of state.effects.waves) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, wave.alpha);
+      ctx.strokeStyle = wave.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(wave.x * w, wave.y * h, wave.r * scale, wave.r * scale * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawEffectSparks(ctx, w, h, state) {
+    for (const spark of state.effects.sparks) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, spark.life / spark.maxLife);
+      ctx.fillStyle = spark.color;
+      ctx.beginPath();
+      ctx.arc(spark.x * w, spark.y * h, spark.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawScreenFlash(ctx, w, h, state) {
+    const { alpha, color } = state.effects.screenFlash;
+    if (alpha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
   }
 
   drawChamberMap(ctx, w, h, state) {
