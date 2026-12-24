@@ -54,6 +54,8 @@ export class Renderer {
     this.drawForegroundDepth(ctx, width, height, t);
     this.drawTargetingReticle(ctx, width, height, state);
     this.drawVignette(ctx, width, height);
+    this.drawChamberMap(ctx, width, height, state);
+    this.drawDiscoveryBanner(ctx, width, height, state);
     this.drawOverlay(ctx, width, height, state);
   }
 
@@ -741,6 +743,97 @@ export class Renderer {
     vig.addColorStop(1, "rgba(3, 8, 13, 0.62)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+  }
+
+  drawChamberMap(ctx, w, h, state) {
+    if (state.meta.phase === "title") return;
+
+    const mapW = 168;
+    const mapH = 104;
+    const pad = 16;
+    const mx = w - mapW - pad;
+    const my = pad;
+
+    ctx.save();
+    // Map frame
+    ctx.fillStyle = "rgba(5, 11, 18, 0.78)";
+    ctx.strokeStyle = "rgba(230, 199, 124, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mapW, mapH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helper to project normalized chamber coords (0.21..0.79, 0.58..0.91) into mini-map
+    const innerPad = 10;
+    const projectX = (nx) => mx + innerPad + ((nx - 0.21) / 0.58) * (mapW - innerPad * 2);
+    const projectY = (ny) => my + innerPad + ((ny - 0.58) / 0.33) * (mapH - innerPad * 2);
+
+    // Draw chamber sections (unmapped fog vs mapped glow)
+    for (const sec of state.mapping.sections) {
+      const sx = projectX(sec.x);
+      const sy = projectY(sec.y);
+      const sw = (sec.w / 0.58) * (mapW - innerPad * 2);
+      const sh = (sec.h / 0.33) * (mapH - innerPad * 2);
+
+      ctx.fillStyle = sec.mapped ? "rgba(82, 242, 220, 0.24)" : "rgba(16, 32, 46, 0.65)";
+      ctx.strokeStyle = sec.mapped ? "rgba(110, 245, 228, 0.65)" : "rgba(58, 96, 115, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, sw, sh, 4);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Draw detected heat-source pins
+    for (const src of state.bolometer.heatSources) {
+      if (!src.detected) continue;
+      ctx.fillStyle = PALETTE.floraGold;
+      ctx.beginPath();
+      ctx.arc(projectX(src.x), projectY(src.y), 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Draw player dot
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(projectX(state.player.x), projectY(state.player.y), 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Objective counter below map
+    ctx.fillStyle = PALETTE.goldText;
+    ctx.font = "600 12px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      `Chambers Mapped: ${state.mapping.mappedCount} / ${state.mapping.totalSections}`,
+      mx + mapW,
+      my + mapH + 18
+    );
+
+    ctx.restore();
+  }
+
+  drawDiscoveryBanner(ctx, w, h, state) {
+    const disc = state.mapping.recentDiscovery;
+    if (!disc || state.meta.phase !== "playing") return;
+
+    const alpha = Math.min(1, disc.timer / 0.6);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "rgba(5, 11, 18, 0.82)";
+    ctx.strokeStyle = PALETTE.brassBright;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(w * 0.5 - 150, 22, 300, 38, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.floraCyan;
+    ctx.font = "600 13px Georgia, serif";
+    ctx.fillText(`Chamber Mapped: ${disc.name}`, w * 0.5, 46);
+    ctx.restore();
   }
 
   drawOverlay(ctx, w, h, state) {

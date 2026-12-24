@@ -66,10 +66,21 @@ export function createGameState() {
         { id: "east", label: "East Eddy Node", x: 0.68, y: 0.76, active: false, charge: 0, radius: 0.055, aimAngle: Math.PI + 0.2 },
       ],
       heatSources: [
-        { id: "thermal-nw", x: 0.22, y: 0.62, intensity: 0.9, scanProgress: 0, isScanning: false, detected: false },
-        { id: "thermal-n", x: 0.48, y: 0.59, intensity: 0.85, scanProgress: 0, isScanning: false, detected: false },
-        { id: "thermal-ne", x: 0.77, y: 0.63, intensity: 0.95, scanProgress: 0, isScanning: false, detected: false },
-        { id: "thermal-se", x: 0.75, y: 0.87, intensity: 0.8, scanProgress: 0, isScanning: false, detected: false },
+        { id: "thermal-nw", sectionId: "nw", x: 0.22, y: 0.62, intensity: 0.9, scanProgress: 0, isScanning: false, detected: false },
+        { id: "thermal-n", sectionId: "n", x: 0.48, y: 0.59, intensity: 0.85, scanProgress: 0, isScanning: false, detected: false },
+        { id: "thermal-ne", sectionId: "ne", x: 0.77, y: 0.63, intensity: 0.95, scanProgress: 0, isScanning: false, detected: false },
+        { id: "thermal-se", sectionId: "se", x: 0.75, y: 0.87, intensity: 0.8, scanProgress: 0, isScanning: false, detected: false },
+      ],
+    },
+    mapping: {
+      mappedCount: 0,
+      totalSections: 4,
+      recentDiscovery: null, // { name: string, timer: number }
+      sections: [
+        { id: "nw", name: "Northwest Cavern", x: 0.21, y: 0.58, w: 0.22, h: 0.16, mapped: false },
+        { id: "n", name: "Northern Sanctuary", x: 0.43, y: 0.58, w: 0.18, h: 0.16, mapped: false },
+        { id: "ne", name: "Northeast Grotto", x: 0.61, y: 0.58, w: 0.18, h: 0.16, mapped: false },
+        { id: "se", name: "Southeast Tide-Shelf", x: 0.58, y: 0.74, w: 0.21, h: 0.17, mapped: false },
       ],
     },
   };

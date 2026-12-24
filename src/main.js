@@ -114,6 +114,7 @@ function update(dt) {
     updatePlayer(dt);
     updateBolometer(dt);
     updateHeatDetection(dt);
+    updateMappingBanner(dt);
   }
 
   for (const mote of state.cove.motes) {
@@ -260,9 +261,30 @@ function updateHeatDetection(dt) {
       source.scanProgress = Math.min(1, source.scanProgress + 0.7 * dt);
       if (source.scanProgress >= 1) {
         source.detected = true;
+        revealChamberSection(source.sectionId);
       }
     } else {
       source.scanProgress = Math.max(0, source.scanProgress - 0.25 * dt);
+    }
+  }
+}
+
+function revealChamberSection(sectionId) {
+  const { mapping } = state;
+  const section = mapping.sections.find((s) => s.id === sectionId);
+  if (section && !section.mapped) {
+    section.mapped = true;
+    mapping.mappedCount = mapping.sections.filter((s) => s.mapped).length;
+    mapping.recentDiscovery = { name: section.name, timer: 3.2 };
+  }
+}
+
+function updateMappingBanner(dt) {
+  const { recentDiscovery } = state.mapping;
+  if (recentDiscovery) {
+    recentDiscovery.timer -= dt;
+    if (recentDiscovery.timer <= 0) {
+      state.mapping.recentDiscovery = null;
     }
   }
 }
