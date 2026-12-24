@@ -925,9 +925,9 @@ export class Renderer {
     if (state.meta.phase === "title") return;
 
     const { batteries, nodes } = state.bolometer;
-    const list = [batteries.west, batteries.east];
+    const list = Object.values(batteries);
     const panelW = 196;
-    const panelH = 74;
+    const panelH = 14 + list.length * 30;
     const x0 = 16;
     const y0 = h - panelH - 16;
 
@@ -1102,11 +1102,15 @@ export class Renderer {
       ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.goldText;
       ctx.font = "600 24px Georgia, serif";
-      ctx.fillText("LEVEL 1 COMPLETE", w * 0.5, cy + 44);
+      ctx.fillText(`LEVEL ${state.meta.level.number} COMPLETE`, w * 0.5, cy + 44);
 
       ctx.fillStyle = PALETTE.floraCyan;
       ctx.font = "500 14px Georgia, serif";
-      ctx.fillText("Sheltered Cove Mapped • 100% (4 / 4)", w * 0.5, cy + 74);
+      ctx.fillText(
+        `${state.meta.level.name} Mapped • 100% (${state.mapping.totalSections} / ${state.mapping.totalSections})`,
+        w * 0.5,
+        cy + 74
+      );
 
       ctx.fillStyle = PALETTE.mistText;
       ctx.font = "400 13px system-ui, sans-serif";

@@ -36,6 +36,45 @@ function startLevel(levelNumber) {
   state.bolometer = fresh.bolometer;
   state.mapping = fresh.mapping;
   state.effects = fresh.effects;
+
+  if (levelNumber === 2) {
+    state.bolometer.nodes.push({
+      id: "north",
+      label: "North Sanctuary Node",
+      x: 0.5,
+      y: 0.62,
+      active: false,
+      charge: 0,
+      radius: 0.055,
+      aimAngle: -Math.PI * 0.5,
+    });
+    state.bolometer.batteries.north = {
+      id: "north",
+      label: "North Cell",
+      charge: 1,
+      drainRate: 0.08,
+      rechargeRate: 0.14,
+      warningThreshold: 0.25,
+      depleted: false,
+    };
+    state.bolometer.heatSources = [
+      { id: "thermal-nw", sectionId: "nw", x: 0.22, y: 0.61, intensity: 0.9, scanProgress: 0, isScanning: false, detected: false },
+      { id: "thermal-n", sectionId: "n", x: 0.5, y: 0.59, intensity: 0.85, scanProgress: 0, isScanning: false, detected: false },
+      { id: "thermal-ne", sectionId: "ne", x: 0.77, y: 0.61, intensity: 0.95, scanProgress: 0, isScanning: false, detected: false },
+      { id: "thermal-wa", sectionId: "wa", x: 0.23, y: 0.84, intensity: 0.85, scanProgress: 0, isScanning: false, detected: false },
+      { id: "thermal-ea", sectionId: "ea", x: 0.77, y: 0.75, intensity: 0.9, scanProgress: 0, isScanning: false, detected: false },
+      { id: "thermal-se", sectionId: "se", x: 0.73, y: 0.89, intensity: 0.8, scanProgress: 0, isScanning: false, detected: false },
+    ];
+    state.mapping.totalSections = 6;
+    state.mapping.sections = [
+      { id: "nw", name: "Northwest Cavern", x: 0.21, y: 0.58, w: 0.2, h: 0.15, mapped: false },
+      { id: "n", name: "Northern Sanctuary", x: 0.41, y: 0.58, w: 0.18, h: 0.15, mapped: false },
+      { id: "ne", name: "Northeast Grotto", x: 0.59, y: 0.58, w: 0.2, h: 0.15, mapped: false },
+      { id: "wa", name: "West Abyssal Alcove", x: 0.21, y: 0.73, w: 0.19, h: 0.18, mapped: false },
+      { id: "ea", name: "East Abyssal Alcove", x: 0.6, y: 0.73, w: 0.19, h: 0.1, mapped: false },
+      { id: "se", name: "Southeast Tide-Shelf", x: 0.58, y: 0.83, w: 0.21, h: 0.08, mapped: false },
+    ];
+  }
 }
 
 function setKeyState(code, isDown) {
